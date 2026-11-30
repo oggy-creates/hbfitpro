@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LF5 Code-Challenge – OOP mit Datenbankanbindung</title>
+<style>
+  :root {
+    --bg:#f4f6f9; --surface:#fff; --surface-alt:#f8fafc; --border:#dbe2ea;
+    --text:#1e293b; --muted:#64748b; --accent:#0f172a;
+    --ok-bg:#dcfce7; --ok-border:#16a34a;
+    --err-bg:#fee2e2; --err-border:#dc2626;
+    --warn-bg:#fef3c7; --warn-border:#d97706;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:var(--sans); background:var(--bg); color:var(--text); line-height:1.5; }
+
+  header {
+    background:var(--surface); border-bottom:1px solid var(--border);
+    padding:12px 20px; display:flex; flex-wrap:wrap; justify-content:space-between;
+    align-items:center; gap:12px;
+  }
+  header h1 { margin:0; font-size:1.05rem; }
+  header p { margin:2px 0 0; font-size:0.8rem; color:var(--muted); }
+  .hud-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .hud-box {
+    background:var(--surface-alt); border:1px solid var(--border); border-radius:8px;
+    padding:5px 10px; min-width:96px; text-align:center;
+  }
+  .hud-label {
+    display:block; font-size:0.63rem; font-weight:700; text-transform:uppercase;
+    letter-spacing:0.04em; color:var(--muted);
+  }
+  .hud-value { font-family:var(--mono); font-size:1rem; font-weight:800; }
+  .hud-box.timer-warn { background:var(--warn-bg); border-color:var(--warn-border); }
+  .hud-box.timer-danger { background:var(--err-bg); border-color:var(--err-border); animation:pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.03);} }
+
+  button, .file-label, input[type="text"], input[type="password"] {
+    font-family:var(--sans); font-size:0.82rem; padding:7px 12px;
+    border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--text);
+  }
+  button, .file-label {
+    font-weight:600; cursor:pointer; transition:all 0.15s ease;
+    display:inline-flex; align-items:center; gap:6px;
+  }
+  button:hover, .file-label:hover { background:var(--surface-alt); border-color:#94a3b8; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.primary:hover { background:#334155; }
+  button:disabled { opacity:0.5; cursor:not-allowed; }
+  input[type="file"] { display:none; }
+
+  .progress-strip { height:5px; background:#e2e8f0; }
+  .progress-fill { height:100%; width:0%; background:#16a34a; transition:width 0.3s ease; }
+
+  .container { max-width:1600px; margin:14px auto; padding:0 16px 32px; }
+  .panel { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px; margin-bottom:12px; }
+  .panel-title {
+    font-size:0.72rem; font-weight:700; text-transform:uppercase;
+    letter-spacing:0.04em; color:var(--muted); margin:0 0 10px;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+
+  .q-header {
+    display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center;
+    gap:8px; padding-bottom:10px; margin-bottom:10px; border-bottom:1px solid var(--border);
+  }
+  .q-badges { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .badge {
+    padding:3px 9px; border-radius:6px; font-size:0.74rem; font-weight:700;
+    border:1px solid rgba(15,23,42,0.15);
+  }
+  .badge-dark { background:var(--accent); color:#fff; }
+  .badge-pts { background:#fef3c7; color:#92400e; border-color:#f59e0b; font-family:var(--mono); }
+  .q-sub { font-size:0.78rem; font-weight:700; color:var(--muted); }
+  .step-dots { display:flex; gap:4px; align-items:center; }
+  .step-dot { width:20px; height:6px; border-radius:999px; background:#e2e8f0; }
+  .step-dot.done { background:#16a34a; }
+  .step-dot.active { background:var(--accent); }
+
+  .task-instruction {
+    font-size:0.92rem; font-weight:500;
+    padding:12px 16px; background:var(--surface-alt);
+    border-left:3px solid var(--accent); border-radius:0 6px 6px 0;
+    margin-bottom:12px; line-height:1.6;
+  }
+  .task-instruction ul { margin:6px 0 0 0; padding-left:20px; }
+  .task-instruction li { margin-bottom:3px; }
+  .task-instruction code {
+    font-family:var(--mono); background:#e2e8f0; padding:1px 5px;
+    border-radius:3px; font-size:0.85rem; color:var(--accent);
+  }
+  .task-instruction strong { color:var(--accent); }
+
+  .pool { display:flex; flex-wrap:wrap; gap:5px; }
+  .tok {
+    font-family:var(--mono); font-size:0.74rem;
+    padding:3px 8px; border:1px solid #cbd5e1; border-radius:4px;
+    background:#fff; cursor:pointer; user-select:none;
+    transition:all 0.1s ease;
+  }
+  .tok:hover { border-color:var(--accent); box-shadow:0 1px 3px rgba(15,23,42,0.1); }
+  .tok.selected { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .tok.used { opacity:0.25; cursor:not-allowed; }
+  .tok.newline-tok { background:#fef3c7; border-color:#f59e0b; color:#92400e; font-weight:700; }
+  .tok.newline-tok.selected { background:#92400e; color:#fff; }
+  .tok.sql-block {
+    background:#fef3c7; border-color:#f59e0b; color:#92400e;
+    font-weight:600; max-width:340px; overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .tok.sql-block.selected { background:#92400e; color:#fff; border-color:#92400e; }
+  .pool-group { margin-bottom:8px; }
+  .pool-group-label {
+    font-size:0.65rem; font-weight:700; color:var(--muted);
+    text-transform:uppercase; letter-spacing:0.03em; margin-bottom:5px;
+  }
+
+  .matrix-wrap {
+    resize:both; overflow:auto;
+    min-width:400px; min-height:280px; max-width:100%;
+    border:1px solid var(--border); border-radius:8px;
+    background:var(--surface-alt);
+    padding:6px;
+  }
+  .matrix {
+    display:flex; flex-wrap:wrap; gap:3px;
+    align-content:flex-start;
+    min-height:100%;
+    font-family:var(--mono);
+  }
+  .cell {
+    padding:2px 6px;
+    font-family:var(--mono); font-size:0.74rem;
+    background:#fff; border:1px solid #e2e8f0; border-radius:4px;
+    cursor:pointer; white-space:nowrap; min-width:26px;
+    text-align:center; line-height:1.4;
+    transition:all 0.08s ease;
+  }
+  .cell:hover { border-color:var(--accent); }
+  .cell.filled { background:#e0e7ff; font-weight:600; }
+  .cell.newline {
+    background:#fef3c7; border-color:#f59e0b; color:#92400e; font-weight:700;
+    min-width:32px;
+  }
+  .cell.sql-block {
+    background:#fef3c7; border-color:#f59e0b; color:#92400e;
+    font-weight:600; max-width:340px; overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .cell.correct { box-shadow:0 0 0 2px var(--ok-border) !important; }
+  .cell.wrong { box-shadow:0 0 0 2px var(--err-border) !important; }
+
+  .code-area {
+    width:100%; min-height:90px;
+    font-family:var(--mono); font-size:0.8rem;
+    padding:8px 10px; border:1px solid var(--border); border-radius:8px;
+    background:var(--surface-alt); resize:vertical;
+  }
+
+  .actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+
+  .feedback {
+    margin-top:10px; padding:10px 14px; border-radius:8px;
+    font-size:0.85rem; font-weight:600; display:none;
+  }
+  .feedback.ok { display:block; background:var(--ok-bg); border:1px solid var(--ok-border); color:#166534; }
+  .feedback.err { display:block; background:var(--err-bg); border:1px solid var(--err-border); color:#991b1b; }
+  .hint-box {
+    margin-top:10px; padding:8px 12px; border-radius:7px;
+    background:var(--warn-bg); border:1px solid var(--warn-border);
+    color:#92400e; font-size:0.82rem; display:none;
+  }
+
+  .lernpause-panel {
+    display:none; margin-top:14px;
+    border:2px solid #f59e0b; border-radius:10px;
+    background:#fffbeb; padding:14px 16px;
+  }
+  .lernpause-panel.open { display:block; }
+  .lernpause-panel h3 { margin:0 0 10px; font-size:0.95rem; color:#92400e; }
+  .lernpause-panel .lp-intro { font-size:0.82rem; color:#78350f; margin:0 0 12px; }
+  .lernpause-table {
+    width:100%; border-collapse:collapse; font-size:0.78rem;
+    background:#fff; border-radius:8px; overflow:hidden;
+    border:1px solid #fcd34d;
+  }
+  .lernpause-table th, .lernpause-table td {
+    text-align:left; padding:6px 10px; border-bottom:1px solid #fef3c7;
+  }
+  .lernpause-table th {
+    background:#fef3c7; font-weight:700; color:#78350f;
+    font-size:0.7rem; text-transform:uppercase; letter-spacing:0.03em;
+  }
+  .lernpause-table tr:last-child td { border-bottom:none; }
+  .lernpause-table td.err { color:#991b1b; }
+  .lernpause-table td.ok { color:#166534; }
+  .lernpause-table code {
+    font-family:var(--mono); background:#f1f5f9;
+    padding:1px 5px; border-radius:3px; font-size:0.74rem;
+  }
+  .lernpause-actions { margin-top:12px; display:flex; justify-content:flex-end; }
+
+  .start-hero { text-align:center; padding:24px 14px; }
+  .start-hero h2 { margin:0 0 6px; font-size:1.4rem; }
+  .start-hero p { margin:0 auto 18px; max-width:640px; color:var(--muted); font-size:0.92rem; }
+  .start-btn-big { padding:12px 28px; font-size:1rem; border-radius:9px; }
+
+  /* --- NEU: Timer-Option --- */
+  .timer-option {
+    max-width: 420px;
+    margin: 0 auto 20px;
+    padding: 16px;
+    background: var(--surface-alt);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    text-align: left;
+  }
+  .timer-toggle {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .timer-toggle input { display: none; }
+  .timer-switch {
+    width: 44px; height: 24px;
+    border-radius: 999px;
+    background: #cbd5e1;
+    position: relative;
+    flex-shrink: 0;
+    transition: background 0.15s ease;
+  }
+  .timer-toggle input:checked + .timer-switch { background: #16a34a; }
+  .timer-switch::after {
+    content: ""; position: absolute;
+    top: 2px; left: 2px;
+    width: 20px; height: 20px;
+    border-radius: 50%; background: #fff;
+    transition: transform 0.15s ease;
+  }
+  .timer-toggle input:checked + .timer-switch::after { transform: translateX(20px); }
+  .timer-text strong { display: block; font-size: 0.9rem; }
+  .timer-text span { font-size: 0.76rem; color: var(--muted); }
+
+  .lernpause-toggle {
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    max-width:520px; margin:0 auto 18px;
+    padding:12px 16px;
+    background:#fffbeb; border:2px solid #fcd34d; border-radius:10px;
+    cursor:pointer; transition:all 0.15s ease;
+  }
+  .lernpause-toggle:hover { border-color:#f59e0b; background:#fef3c7; }
+  .lernpause-toggle.enabled { border-color:#f59e0b; background:#fef3c7; box-shadow:0 4px 14px rgba(245,158,11,0.15); }
+  .lernpause-switch {
+    width:44px; height:24px; border-radius:999px; background:#cbd5e1;
+    position:relative; flex-shrink:0; transition:background 0.15s ease;
+  }
+  .lernpause-toggle.enabled .lernpause-switch { background:#f59e0b; }
+  .lernpause-switch::after {
+    content:""; position:absolute; top:2px; left:2px; width:20px; height:20px;
+    border-radius:50%; background:#fff; transition:transform 0.15s ease;
+  }
+  .lernpause-toggle.enabled .lernpause-switch::after { transform:translateX(20px); }
+  .lernpause-toggle .lp-text { text-align:left; flex:1; }
+  .lernpause-toggle .lp-text strong { display:block; font-size:0.9rem; color:#78350f; }
+  .lernpause-toggle .lp-text span { font-size:0.76rem; color:#92400e; }
+
+  .summary-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:16px 0; }
+  @media (max-width:720px) { .summary-grid { grid-template-columns:repeat(2,1fr); } }
+  .stat-card { background:var(--surface-alt); border:1px solid var(--border); border-radius:8px; padding:12px; text-align:center; }
+  .stat-num { font-family:var(--mono); font-size:1.25rem; font-weight:800; color:var(--accent); }
+  .stat-lbl { font-size:0.74rem; color:var(--muted); font-weight:600; }
+
+  .paste-area {
+    width:100%; min-height:180px; font-family:var(--mono); font-size:0.78rem;
+    padding:10px; border:1px solid var(--border); border-radius:8px;
+    background:var(--surface-alt); margin-top:8px;
+  }
+
+  .modal-backdrop {
+    position:fixed; inset:0; background:rgba(15,23,42,0.45);
+    display:none; align-items:center; justify-content:center; padding:16px; z-index:50;
+  }
+  .modal-backdrop.open { display:flex; }
+  .modal-card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:10px; max-width:440px; width:100%; padding:18px;
+    box-shadow:0 12px 30px rgba(15,23,42,0.2);
+  }
+  .modal-card h3 { margin:0 0 6px; font-size:1rem; }
+  .modal-card p { margin:0 0 12px; font-size:0.84rem; color:var(--muted); }
+  .modal-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .modal-error { color:#dc2626; font-size:0.8rem; font-weight:600; margin-top:6px; min-height:1.2em; }
+  .hash-helper { margin-top:14px; padding-top:10px; border-top:1px dashed var(--border); font-size:0.76rem; color:var(--muted); }
+  .hash-helper summary { cursor:pointer; font-weight:600; color:var(--text); }
+  .hash-output {
+    font-family:var(--mono); font-size:0.7rem; background:var(--surface-alt);
+    border:1px solid var(--border); border-radius:6px; padding:6px 8px;
+    margin-top:6px; word-break:break-all; user-select:all;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>LF5 Code-Challenge – OOP mit Datenbankanbindung</h1>
+    <p>Baue Klassen, Konstruktoren und Methoden aus atomaren Tokens – Drag & Drop oder Klick.</p>
+  </div>
+  <div class="hud-bar">
+    <div id="timerBox" class="hud-box">
+      <span class="hud-label">Restzeit</span>
+      <span id="timerDisplay" class="hud-value">10:00</span>
+    </div>
+    <div class="hud-box">
+      <span class="hud-label">Punkte</span>
+      <span id="scoreDisplay" class="hud-value">0</span>
+    </div>
+    <div class="hud-box">
+      <span class="hud-label">Fortschritt</span>
+      <span id="progressDisplay" class="hud-value">0 / 14</span>
+    </div>
+    <label class="file-label" for="jsonUploadInput">JSON hochladen</label>
+    <input id="jsonUploadInput" type="file" accept=".json,application/json" />
+    <button id="toggleJsonBtn" type="button">JSON-Vorlage</button>
+  </div>
+</header>
+
+<div class="progress-strip">
+  <div id="globalProgressFill" class="progress-fill"></div>
+</div>
+
+<main class="container">
+
+  <div id="jsonDrawer" class="panel" style="display:none;">
+    <h2 class="panel-title">Eigene Aufgaben per JSON laden oder exportieren</h2>
+    <p style="margin:0 0 6px; font-size:0.8rem; color:var(--muted);">
+      Format: <code>stages[].tasks[]</code> mit <code>instruction</code> und <code>solution</code> (flache Token-Liste).
+    </p>
+    <textarea id="jsonEditor" class="paste-area" spellcheck="false"></textarea>
+    <div id="jsonErrorMsg" class="modal-error"></div>
+    <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px;">
+      <button id="applyJsonBtn" class="primary" type="button">JSON übernehmen</button>
+      <button id="downloadJsonBtn" type="button">Vorlage herunterladen (.json)</button>
+    </div>
+  </div>
+
+  <!-- START -->
+  <div id="startScreen" class="panel start-hero">
+    <h2>Bereit für die LF5-Code-Challenge?</h2>
+    <p>
+      10 Stufen, 14 Aufgaben. Du baust Klassen, Konstruktoren und Methoden aus atomaren Tokens zusammen –
+      per Drag &amp; Drop oder Klick. Whitespace, Einrückung und Zeilenumbrüche sind egal –
+      nur die Reihenfolge der Tokens zählt.
+    </p>
+
+    <div id="lernpauseToggle" class="lernpause-toggle">
+      <div class="lernpause-switch"></div>
+      <div class="lp-text">
+        <strong>Lernpause-Modus</strong>
+        <span>Bei Fehlern: ausführliche Fehleranalyse, erst nach Klick auf „Weiter" kommt die Aufgabe erneut.</span>
+      </div>
+    </div>
+
+    <!-- NEU: Timer optional + freie Zeitwahl -->
+    <div class="timer-option">
+      <label class="timer-toggle" id="timerToggle">
+        <input type="checkbox" id="timerCheckbox" checked />
+        <div class="timer-switch"></div>
+        <div class="timer-text">
+          <strong>⏱️ Mit Timer spielen</strong>
+          <span>Ohne Timer: freies Üben ohne Zeitdruck</span>
+        </div>
+      </label>
+      <div id="timerMinutesWrap" style="margin-top:14px;">
+        <label for="timerMinutesInput" style="font-size:0.85rem; font-weight:600; display:block; margin-bottom:6px;">
+          Zeit in Minuten (1–60):
+        </label>
+        <input id="timerMinutesInput" type="number" min="1" max="60" value="10"
+               style="width:100px; font-size:1rem; font-family:var(--mono); text-align:center; padding:7px 12px; border-radius:7px; border:1px solid var(--border); background:var(--surface);" />
+      </div>
+    </div>
+
+    <button id="startQuizBtn" class="primary start-btn-big" type="button">
+      ▶ Quiz starten &amp; Timer aktivieren
+    </button>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quizScreen" style="display:none;">
+    <div class="panel">
+      <div class="q-header">
+        <div class="q-badges">
+          <span id="qStageBadge" class="badge badge-dark">Stufe 1 / 10</span>
+          <span id="qPointsBadge" class="badge badge-pts">+10 Punkte</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="qSubCounter" class="q-sub">Aufgabe 1 von 2</span>
+          <div id="qStepDots" class="step-dots"></div>
+        </div>
+      </div>
+      <div class="task-instruction" id="taskInstruction"></div>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel-title">Bausteine (klicken → Zelle klicken, oder ziehen)</h2>
+      <div id="pool"></div>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel-title">Deine Lösung (Matrix – Größe ziehen, Zellen passen sich an)</h2>
+      <div class="matrix-wrap">
+        <div class="matrix" id="matrix"></div>
+      </div>
+      <div id="hintBox" class="hint-box"></div>
+      <div id="feedbackBanner" class="feedback"></div>
+      <div class="actions">
+        <button id="showHintBtn" type="button">💡 Tipp (-3 Pkt.)</button>
+        <button id="checkBtn" class="primary" type="button">Antwort prüfen ✓</button>
+        <button id="resetBtn" type="button">Zurücksetzen</button>
+        <button id="abortQuizBtn" type="button">Quiz vorzeitig beenden</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel-title">Direkt tippen (wird in die Matrix übernommen)</h2>
+      <textarea id="codeArea" class="code-area" spellcheck="false" placeholder="public void SpeichereFahrrad(&#10;    Fahrrad fahrrad&#10;)&#10;{&#10;    ...&#10;}"></textarea>
+      <div class="actions">
+        <button id="transformBtn" class="primary" type="button">In Matrix übernehmen</button>
+      </div>
+    </div>
+
+    <div class="panel" id="lernpausePanelWrap" style="display:none;">
+      <div class="lernpause-panel open" id="lernpausePanel">
+        <h3>📚 Lernpause – Fehleranalyse</h3>
+        <p class="lp-intro">
+          Du hast noch nicht alle Tokens richtig platziert. Hier siehst du, was erwartet wurde.
+          Nimm dir Zeit, das zu verstehen – erst nach „Weiter" kommt die Aufgabe erneut.
+        </p>
+        <table class="lernpause-table">
+          <thead>
+            <tr><th>Position</th><th>Erwartet</th><th>Deine Eingabe</th><th>Status</th></tr>
+          </thead>
+          <tbody id="lernpauseTableBody"></tbody>
+        </table>
+        <div class="lernpause-actions">
+          <button id="lernpauseContinueBtn" class="primary" type="button">Weiter zur gleichen Aufgabe →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENDE -->
+  <div id="endScreen" class="panel" style="display:none;">
+    <h2 id="endTitle" style="margin:0 0 6px;">Challenge abgeschlossen!</h2>
+    <p id="endSubtitle" style="margin:0; color:var(--muted); font-size:0.9rem;"></p>
+    <div class="summary-grid">
+      <div class="stat-card"><div id="statScore" class="stat-num">0</div><div class="stat-lbl">Gesamtpunkte</div></div>
+      <div class="stat-card"><div id="statSolved" class="stat-num">0 / 14</div><div class="stat-lbl">Gelöste Aufgaben</div></div>
+      <div class="stat-card"><div id="statTimeUsed" class="stat-num">00:00</div><div class="stat-lbl">Benötigte Zeit</div></div>
+      <div class="stat-card"><div id="statAccuracy" class="stat-num">100 %</div><div class="stat-lbl">Trefferquote</div></div>
+    </div>
+    <div id="endDetailsBox" style="font-size:0.84rem; margin-bottom:16px;"></div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+      <button id="restartBtn" class="primary" type="button">↻ Nochmal spielen</button>
+      <button id="verifyTeacherBtn" type="button">Lehrkraft-Prüfcode (SHA-256)</button>
+    </div>
+  </div>
+
+</main>
+
+<div id="teacherModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h3>Lehrkraft-Bestätigung (SHA-256)</h3>
+    <p>Passwort eingeben, um das Ergebnis offiziell zu verifizieren:</p>
+    <input id="teacherPwdInput" type="password" placeholder="Passwort..." style="width:100%;" />
+    <div id="teacherModalMsg" class="modal-error"></div>
+    <div class="modal-row">
+      <button id="confirmTeacherBtn" class="primary" type="button">Bestätigen</button>
+      <button id="closeTeacherBtn" type="button">Schließen</button>
+    </div>
+    <details class="hash-helper">
+      <summary>Eigenen SHA-256-Hash erzeugen</summary>
+      <p style="margin:6px 0;">Neues Passwort eingeben:</p>
+      <div style="display:flex; gap:6px;">
+        <input id="newPwdHashInput" type="text" placeholder="Neues Passwort..." style="flex:1;" />
+        <button id="generateHashBtn" type="button">Hash berechnen</button>
+      </div>
+      <div id="generatedHashOutput" class="hash-output" style="display:none;"></div>
+    </details>
+  </div>
+</div>
+
+<script>
+// =========================================================================
+// 1. SHA-256 (Passwort: "ninjago")
+// =========================================================================
+const UNLOCK_CODE_SHA256 = "5ef464087b129fdf24394ac02c7eb8f3e9e6e8b67b1e1183194a77cf8178ef70";
+async function sha256Hex(plainText) {
+  const data = new TextEncoder().encode(plainText);
+  const buf = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+// =========================================================================
+// 2. TOKEN-GRUPPEN
+// =========================================================================
+const TOKEN_GROUPS = {
+  "Schlüsselwörter": ["public","private","void","using","return","string","int","new","class","const","this","if"],
+  "Typen": ["Fahrrad","Kunde","ReparaturAuftrag","SqliteConnection","AuftragErledigenDaten","List<Kunde>","List<Fahrrad>","DateTime","ReparaturAuftrag","Fahrrad"],
+  "Bezeichner": ["connection","sql","fahrrad","kunde","auftrag","daten","name","telefon","heutigesDatum",
+    "ConnectionString","SpeichereFahrrad","SpeichereKunde","HoleAlleKunden",
+    "VerbindungOeffnen","DatenbankEinrichten","MarkiereAlsErledigt","ErstelleAuftrag",
+    "HeutigesDatumFormatieren","IsNullOrWhiteSpace","ToString","Today","Execute","Open","Query","ToList",
+    "Modell","RahmenNummer","Rahmennummer","KundeId","FahrradId","ProblemBeschreibung","AngenommenAm","ErledigtAm","Kostenvoranschlag","AuftragId","Telefon","Name","auftragId","erledigtAm","kundeId","modell","rahmennummer"],
+  "Sonderzeichen": ["{","}","(",")",";","=",",",".",":","<",">"],
+  "Zeilenumbruch": [{ type:"newline", value:"↵", label:"↵" }],
+  "SQL-Blöcke": [
+    { type:"sql-block", value:'@"CREATE TABLE IF NOT EXISTS Kunden (KundeId INTEGER PRIMARY KEY AUTOINCREMENT, Name TEXT NOT NULL, Telefon TEXT NOT NULL);"', label:'@"CREATE TABLE Kunden (...)"' },
+    { type:"sql-block", value:'@"INSERT INTO Kunden (Name, Telefon) VALUES (@Name, @Telefon);"', label:'@"INSERT INTO Kunden (...)"' },
+    { type:"sql-block", value:'@"INSERT INTO Fahrraeder (KundeId, Modell, Rahmennummer) VALUES (@KundeId, @Modell, @Rahmennummer);"', label:'@"INSERT INTO Fahrraeder (...)"' },
+    { type:"sql-block", value:'@"UPDATE ReparaturAuftraege SET ErledigtAm = @ErledigtAm WHERE AuftragId = @AuftragId;"', label:'@"UPDATE ReparaturAuftraege (...)"' },
+    { type:"sql-block", value:'@"SELECT KundeId, Name, Telefon FROM Kunden ORDER BY Name;"', label:'@"SELECT Kunden (...)"' }
+  ]
+};
+
+// =========================================================================
+// 3. AUFGABEN-KATALOG (14 Aufgaben, 10 Stufen)
+// =========================================================================
+const DEFAULT_QUIZ_DATA = {
+  title: "LF5 – OOP mit Datenbankanbindung",
+  stages: [
+    { id:1, name:"Klasse anlegen", color:"#99f6e4", pointsPerTask:10, tasks:[
+      { instruction:`<strong>1.1 – Kunden-Klasse</strong><br>In deinem Programm soll ein Kunde abgebildet werden. Ein Kunde hat einen Namen und eine Telefonnummer – beides sind Texte.<br>Lege dafür eine öffentliche Klasse <code>Kunde</code> an. Sie soll die beiden Werte <code>Name</code> und <code>Telefon</code> speichern können. Einen Konstruktor brauchst du noch nicht.`,
+        solution:["public","class","Kunde","↵","{","↵","public","string","Name",";","↵","public","string","Telefon",";","↵","}"] },
+      { instruction:`<strong>1.2 – Fahrrad-Klasse</strong><br>Ein Fahrrad gehört immer zu einem Kunden und hat ein Modell sowie eine Rahmennummer. Die Zuordnung zum Kunden speicherst du als Zahl (Kunden-ID), Modell und Rahmennummer als Text.<br>Lege dafür eine öffentliche Klasse <code>Fahrrad</code> an, die diese drei Werte speichern kann. Einen Konstruktor brauchst du noch nicht.`,
+        solution:["public","class","Fahrrad","↵","{","↵","public","int","KundeId",";","↵","public","string","Modell",";","↵","public","string","Rahmennummer",";","↵","}"] }
+    ]},
+    { id:2, name:"Konstruktor anlegen", color:"#6ee7b7", pointsPerTask:20, tasks:[
+      { instruction:`<strong>2.1 – Kunden-Konstruktor</strong><br>Die Klasse <code>Kunde</code> hat bereits die beiden Felder <code>name</code> und <code>telefon</code>. Damit ein Kunde direkt beim Erzeugen mit Namen und Telefonnummer angelegt werden kann, fehlt noch ein Konstruktor.<br>Lege einen öffentlichen Konstruktor an, der beide Werte entgegennimmt und in die Felder schreibt.`,
+        solution:["public","Kunde","(","string","name",",","string","telefon",")","↵","{","↵","this",".","name","=","name",";","↵","this",".","telefon","=","telefon",";","↵","}"] },
+      { instruction:`<strong>2.2 – Fahrrad-Konstruktor</strong><br>Die Klasse <code>Fahrrad</code> hat bereits die Felder <code>KundeId</code>, <code>Modell</code> und <code>Rahmennummer</code>. Damit ein Fahrrad direkt beim Erzeugen vollständig angelegt werden kann, fehlt noch ein Konstruktor.<br>Lege einen öffentlichen Konstruktor an, der alle drei Werte entgegennimmt und in die Felder schreibt.`,
+        solution:["public","Fahrrad","(","int","kundeId",",","string","modell",",","string","rahmennummer",")","↵","{","↵","this",".","KundeId","=","kundeId",";","↵","this",".","Modell","=","modell",";","↵","this",".","Rahmennummer","=","rahmennummer",";","↵","}"] }
+    ]},
+    { id:3, name:"Methode ohne Parameter", color:"#bae6fd", pointsPerTask:30, tasks:[
+      { instruction:`<strong>3.1 – Datum formatieren</strong><br>Wenn ein Auftrag angenommen wird, soll das Datum im Format <code>yyyy-MM-dd</code> in der Datenbank landen (z. B. <code>2025-03-14</code>). Damit du das Datum nicht an jeder Stelle neu formatieren musst, soll das Repository eine Hilfsmethode bekommen.<br>Lege in <code>WerkstattRepository</code> eine private Methode <code>HeutigesDatumFormatieren</code> an, die das heutige Datum holt und als formatierten Text zurückgibt.`,
+        solution:["private","string","HeutigesDatumFormatieren","(",")","↵","{","↵","DateTime","heutigesDatum","=","DateTime",".","Today",";","↵","return","heutigesDatum",".","ToString","(","\"yyyy-MM-dd\"",")",";","↵","}"] },
+      { instruction:`<strong>3.2 – Verbindung öffnen</strong><br>Jeder Datenbankzugriff braucht eine offene Verbindung. Damit du diesen Schritt nicht in jeder Methode wiederholen musst, soll das Repository eine zentrale Methode dafür bekommen.<br>Lege in <code>WerkstattRepository</code> eine private Methode <code>VerbindungOeffnen</code> an, die mit dem vorhandenen <code>ConnectionString</code> eine neue SQLite-Verbindung aufbaut, sie öffnet und zurückgibt.`,
+        solution:["private","SqliteConnection","VerbindungOeffnen","(",")","↵","{","↵","SqliteConnection","connection","=","new","SqliteConnection","(","ConnectionString",")",";","↵","connection",".","Open","(",")",";","↵","return","connection",";","↵","}"] }
+    ]},
+    { id:4, name:"Methode mit Parameter + Logik", color:"#fbcfe8", pointsPerTask:40, tasks:[
+      { instruction:`<strong>4.1 – Auftrag erstellen (mit Datumsprüfung)</strong><br>Wenn ein Reparaturauftrag angenommen wird, soll immer ein Annahmedatum gesetzt sein. Manchmal kommt das Datum aber leer rein – dann soll automatisch das heutige Datum eingetragen werden.<br>Lege in <code>WerkstattRepository</code> eine öffentliche Methode <code>ErstelleAuftrag</code> an, die einen <code>ReparaturAuftrag</code> entgegennimmt und das Annahmedatum prüft. Ist es leer, wird das heutige Datum gesetzt.`,
+        solution:["public","void","ErstelleAuftrag","(","ReparaturAuftrag","auftrag",")","↵","{","↵","if","(","string",".","IsNullOrWhiteSpace","(","auftrag",".","AngenommenAm",")",")","↵","{","↵","auftrag",".","AngenommenAm","=","HeutigesDatumFormatieren","(",")",";","↵","}","↵","}"] }
+    ]},
+    { id:5, name:"Methode mit CREATE TABLE", color:"#f9a8d4", pointsPerTask:50, tasks:[
+      { instruction:`<strong>5.1 – Tabelle Kunden anlegen</strong><br>Beim ersten Start der Anwendung muss die Tabelle <code>Kunden</code> in der Datenbank existieren. Sie hat drei Spalten:<ul><li><code>KundeId</code> – eine fortlaufende Nummer, die jeden Kunden eindeutig identifiziert (Primärschlüssel)</li><li><code>Name</code> – der Name des Kunden (Text, darf nicht leer sein)</li><li><code>Telefon</code> – die Telefonnummer (Text, darf nicht leer sein)</li></ul>Lege in <code>WerkstattRepository</code> eine private Methode <code>DatenbankEinrichten</code> an, die diese Tabelle anlegt – aber nur, wenn sie noch nicht existiert.`,
+        solution:["private","void","DatenbankEinrichten","(",")","↵","{","↵","using","SqliteConnection","connection","=","VerbindungOeffnen","(",")",";","↵","string","sql","=",'@"CREATE TABLE IF NOT EXISTS Kunden (KundeId INTEGER PRIMARY KEY AUTOINCREMENT, Name TEXT NOT NULL, Telefon TEXT NOT NULL);"',";","↵","connection",".","Execute","(","sql",")",";","↵","}"] }
+    ]},
+    { id:6, name:"Methode mit INSERT", color:"#a5f3fc", pointsPerTask:60, tasks:[
+      { instruction:`<strong>6.1 – Kunde speichern</strong><br>Ein neu angelegter Kunde soll dauerhaft in der Datenbank landen. Die Tabelle <code>Kunden</code> hat die Spalten <code>Name</code> und <code>Telefon</code>.<br>Lege in <code>WerkstattRepository</code> eine öffentliche Methode <code>SpeichereKunde</code> an, die einen <code>Kunde</code> entgegennimmt und seine beiden Werte in die Tabelle schreibt.`,
+        solution:["public","void","SpeichereKunde","(","Kunde","kunde",")","↵","{","↵","using","SqliteConnection","connection","=","VerbindungOeffnen","(",")",";","↵","string","sql","=",'@"INSERT INTO Kunden (Name, Telefon) VALUES (@Name, @Telefon);"',";","↵","connection",".","Execute","(","sql",",","kunde",")",";","↵","}"] },
+      { instruction:`<strong>6.2 – Fahrrad speichern</strong><br>Ein neu angelegtes Fahrrad soll dauerhaft in der Datenbank landen. Die Tabelle <code>Fahrraeder</code> hat die Spalten <code>KundeId</code>, <code>Modell</code> und <code>Rahmennummer</code>.<br>Lege in <code>WerkstattRepository</code> eine öffentliche Methode <code>SpeichereFahrrad</code> an, die ein <code>Fahrrad</code> entgegennimmt und alle drei Werte in die Tabelle schreibt.`,
+        solution:["public","void","SpeichereFahrrad","(","Fahrrad","fahrrad",")","↵","{","↵","using","SqliteConnection","connection","=","VerbindungOeffnen","(",")",";","↵","string","sql","=",'@"INSERT INTO Fahrraeder (KundeId, Modell, Rahmennummer) VALUES (@KundeId, @Modell, @Rahmennummer);"',";","↵","connection",".","Execute","(","sql",",","fahrrad",")",";","↵","}"] }
+    ]},
+    { id:7, name:"Methode mit UPDATE", color:"#67e8f9", pointsPerTask:70, tasks:[
+      { instruction:`<strong>7.1 – Auftrag als erledigt markieren</strong><br>Wenn eine Reparatur fertig ist, soll der Auftrag in der Datenbank als erledigt markiert werden. Dazu wird in der Tabelle <code>ReparaturAuftraege</code> das Feld <code>ErledigtAm</code> gesetzt. Jeder Auftrag ist über seine <code>AuftragId</code> eindeutig.<br>Lege in <code>WerkstattRepository</code> eine öffentliche Methode <code>MarkiereAlsErledigt</code> an, die die Auftrags-ID und das Erledigungsdatum entgegennimmt und den passenden Datensatz aktualisiert.`,
+        solution:["public","void","MarkiereAlsErledigt","(","int","auftragId",",","string","erledigtAm",")","↵","{","↵","using","SqliteConnection","connection","=","VerbindungOeffnen","(",")",";","↵","AuftragErledigenDaten","daten","=","new","AuftragErledigenDaten","(",")",";","↵","daten",".","AuftragId","=","auftragId",";","↵","daten",".","ErledigtAm","=","erledigtAm",";","↵","string","sql","=",'@"UPDATE ReparaturAuftraege SET ErledigtAm = @ErledigtAm WHERE AuftragId = @AuftragId;"',";","↵","connection",".","Execute","(","sql",",","daten",")",";","↵","}"] }
+    ]},
+    { id:8, name:"Methode mit SELECT", color:"#c4b5fd", pointsPerTask:80, tasks:[
+      { instruction:`<strong>8.1 – Alle Kunden abfragen</strong><br>Für die Kundenübersicht sollen alle Kunden aus der Datenbank geholt werden – alphabetisch nach Name sortiert. Die Tabelle <code>Kunden</code> hat die Spalten <code>KundeId</code>, <code>Name</code> und <code>Telefon</code>.<br>Lege in <code>WerkstattRepository</code> eine öffentliche Methode <code>HoleAlleKunden</code> an, die alle Kunden als Liste von <code>Kunde</code>-Objekten zurückgibt.`,
+        solution:["public","List<Kunde>","HoleAlleKunden","(",")","↵","{","↵","using","SqliteConnection","connection","=","VerbindungOeffnen","(",")",";","↵","string","sql","=",'@"SELECT KundeId, Name, Telefon FROM Kunden ORDER BY Name;"',";","↵","return","connection",".","Query","<","Kunde",">","(","sql",")",".","ToList","(",")",";","↵","}"] }
+    ]},
+    { id:9, name:"Konstruktor + Methode", color:"#fda4af", pointsPerTask:90, tasks:[
+      { instruction:`<strong>9.1 – Repository-Konstruktor und Verbindungsmethode</strong><br>Sobald ein <code>WerkstattRepository</code> erzeugt wird, soll die Datenbank automatisch eingerichtet werden. Außerdem braucht das Repository eine zentrale Stelle, die eine offene Datenbankverbindung liefert – damit diese nicht in jeder Methode neu aufgebaut werden muss.<br>Lege einen öffentlichen Konstruktor ohne Parameter an, der <code>DatenbankEinrichten()</code> aufruft, und eine private Methode <code>VerbindungOeffnen</code>, die eine geöffnete <code>SqliteConnection</code> zurückgibt. Das Feld <code>ConnectionString</code> ist bereits vorhanden.`,
+        solution:["public","WerkstattRepository","(",")","↵","{","↵","DatenbankEinrichten","(",")",";","↵","}","↵","private","SqliteConnection","VerbindungOeffnen","(",")","↵","{","↵","SqliteConnection","connection","=","new","SqliteConnection","(","ConnectionString",")",";","↵","connection",".","Open","(",")",";","↵","return","connection",";","↵","}"] }
+    ]},
+    { id:10, name:"Vollständige Methode", color:"#ddd6fe", pointsPerTask:100, tasks:[
+      { instruction:`<strong>10.1 – Vollständige SpeichereKunde-Methode</strong><br>Ein Kunde soll dauerhaft in der Datenbank gespeichert werden. Die Tabelle <code>Kunden</code> hat die Spalten <code>Name</code> und <code>Telefon</code>.<br>Lege in <code>WerkstattRepository</code> eine öffentliche Methode <code>SpeichereKunde</code> an, die einen <code>Kunde</code> entgegennimmt und seine beiden Werte in die Tabelle schreibt. Die Verbindung zur Datenbank soll dabei automatisch geöffnet und nach dem Speichern wieder geschlossen werden.`,
+        solution:["public","void","SpeichereKunde","(","Kunde","kunde",")","↵","{","↵","using","SqliteConnection","connection","=","VerbindungOeffnen","(",")",";","↵","string","sql","=",'@"INSERT INTO Kunden (Name, Telefon) VALUES (@Name, @Telefon);"',";","↵","connection",".","Execute","(","sql",",","kunde",")",";","↵","}"] }
+    ]}
+  ]
+};
+
+// =========================================================================
+// 4. NORMALISIERUNG (Option B)
+// =========================================================================
+const TYPE_ALIAS = {
+  "String": "string",
+  "Int32": "int",
+  "Boolean": "bool",
+  "Double": "double",
+  "Int64": "long"
+};
+
+function normalizeToken(t) {
+  if (!t) return null;
+  let s = String(t).trim();
+  if (s === "" || s === "↵") return null;
+  if (s.startsWith('@"')) return s;
+  s = s.replace(/\s+/g, " ");
+  s = s.replace(/^this\./, "");
+  s = s.replace(/^using\s+/, "");
+  s = TYPE_ALIAS[s] || s;
+  return s;
+}
+
+function normalizeSequence(tokens) {
+  return tokens.map(normalizeToken).filter(t => t !== null);
+}
+
+// =========================================================================
+// 5. ZUSTAND
+// =========================================================================
+let quizData = JSON.parse(JSON.stringify(DEFAULT_QUIZ_DATA));
+let lernpauseEnabled = false;
+// NEU: Timer optional + freie Zeitwahl
+let timerEnabled = true;
+let timerMinutes = 10;
+let gameState = "start";
+let currentStageIdx = 0;
+let currentTaskIdx = 0;
+let score = 0;
+let solvedTotal = 0;
+let attemptsTotal = 0;
+let hintUsedForCurrent = false;
+let matrixCells = [];
+let selectedToken = null;
+let totalSeconds = 600;
+let remainingSeconds = 600;
+let timerInterval = null;
+
+function getTotalTasksCount() {
+  return quizData.stages.reduce((acc, st) => acc + st.tasks.length, 0);
+}
+function formatTime(sec) {
+  const s = Math.max(0, sec);
+  return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+}
+
+// =========================================================================
+// 6. HUD
+// =========================================================================
+function updateHUD() {
+  const totalTasks = getTotalTasksCount();
+  // NEU: "∞" anzeigen, wenn Timer aus ist
+  if (timerEnabled) {
+    document.getElementById("timerDisplay").textContent = formatTime(remainingSeconds);
+  } else {
+    document.getElementById("timerDisplay").textContent = "∞";
+  }
+  document.getElementById("scoreDisplay").textContent = score;
+  document.getElementById("progressDisplay").textContent = `${solvedTotal} / ${totalTasks}`;
+  const pct = totalTasks > 0 ? Math.round((solvedTotal/totalTasks)*100) : 0;
+  document.getElementById("globalProgressFill").style.width = `${pct}%`;
+  const timerBox = document.getElementById("timerBox");
+  timerBox.classList.remove("timer-warn","timer-danger");
+  // NEU: Warnungen nur bei aktivem Timer
+  if (gameState === "playing" && timerEnabled) {
+    if (remainingSeconds <= 30) timerBox.classList.add("timer-danger");
+    else if (remainingSeconds <= 60) timerBox.classList.add("timer-warn");
+  }
+}
+
+// =========================================================================
+// 7. POOL RENDERN
+// =========================================================================
+function renderPool() {
+  const pool = document.getElementById("pool");
+  if (!pool) return;
+  pool.innerHTML = "";
+
+  const usedValues = new Set(matrixCells.filter(c => c.value).map(c => c.value));
+
+  Object.entries(TOKEN_GROUPS).forEach(([groupName, tokens]) => {
+    const groupDiv = document.createElement("div");
+    groupDiv.className = "pool-group";
+    const label = document.createElement("div");
+    label.className = "pool-group-label";
+    label.textContent = groupName;
+    groupDiv.appendChild(label);
+
+    const row = document.createElement("div");
+    row.className = "pool";
+
+    tokens.forEach(t => {
+      const isObj = typeof t === "object";
+      const value = isObj ? t.value : t;
+      const labelText = isObj ? t.label : t;
+      const isBlock = isObj && t.type === "sql-block";
+      const isNewline = isObj && t.type === "newline";
+
+      if (usedValues.has(value) && !isBlock) return;
+
+      const el = document.createElement("span");
+      el.className = "tok";
+      if (isBlock) el.classList.add("sql-block");
+      if (isNewline) el.classList.add("newline-tok");
+      if (selectedToken && selectedToken.value === value) el.classList.add("selected");
+      el.textContent = labelText;
+      el.title = value;
+
+      el.addEventListener("click", () => {
+        if (selectedToken && selectedToken.value === value) {
+          selectedToken = null;
+        } else {
+          selectedToken = { value, isBlock, isNewline };
+        }
+        renderPool();
+      });
+
+      el.draggable = true;
+      el.addEventListener("dragstart", (e) => {
+        e.dataTransfer.setData("text/plain", JSON.stringify({ value, isBlock, isNewline }));
+      });
+
+      row.appendChild(el);
+    });
+    groupDiv.appendChild(row);
+    pool.appendChild(groupDiv);
+  });
+}
+
+// =========================================================================
+// 8. MATRIX RENDERN
+// =========================================================================
+const MATRIX_MIN_CELLS = 400;
+
+function initMatrix() {
+  matrixCells = [];
+  for (let i = 0; i < MATRIX_MIN_CELLS; i++) {
+    matrixCells.push({ value: null, isBlock: false, isNewline: false });
+  }
+}
+
+function renderMatrix() {
+  const matrixEl = document.getElementById("matrix");
+  if (!matrixEl) return;
+  matrixEl.innerHTML = "";
+
+  matrixCells.forEach((cell, idx) => {
+    const div = document.createElement("div");
+    div.className = "cell";
+    div.dataset.idx = idx;
+
+    if (cell.value) {
+      div.classList.add("filled");
+      if (cell.isNewline) div.classList.add("newline");
+      if (cell.isBlock) div.classList.add("sql-block");
+      div.textContent = cell.isNewline ? "↵" : (cell.isBlock ? cell.value.slice(0, 40) + "…" : cell.value);
+      div.title = cell.value;
+    } else {
+      div.textContent = "·";
+    }
+
+    div.addEventListener("click", () => {
+      if (selectedToken) {
+        matrixCells[idx] = {
+          value: selectedToken.value,
+          isBlock: selectedToken.isBlock,
+          isNewline: selectedToken.isNewline
+        };
+        selectedToken = null;
+        renderMatrix();
+        renderPool();
+      } else if (cell.value) {
+        matrixCells[idx] = { value: null, isBlock: false, isNewline: false };
+        renderMatrix();
+        renderPool();
+      }
+    });
+
+    div.addEventListener("dragover", (e) => e.preventDefault());
+    div.addEventListener("drop", (e) => {
+      e.preventDefault();
+      try {
+        const data = JSON.parse(e.dataTransfer.getData("text/plain"));
+        matrixCells[idx] = {
+          value: data.value,
+          isBlock: data.isBlock,
+          isNewline: data.isNewline
+        };
+        renderMatrix();
+        renderPool();
+      } catch (err) {}
+    });
+
+    div.addEventListener("dblclick", () => {
+      const v = prompt("Zellinhalt eingeben:", cell.value || "");
+      if (v === null) return;
+      if (v.trim()) {
+        matrixCells[idx] = { value: v, isBlock: false, isNewline: false };
+      } else {
+        matrixCells[idx] = { value: null, isBlock: false, isNewline: false };
+      }
+      renderMatrix();
+      renderPool();
+    });
+
+    matrixEl.appendChild(div);
+  });
+}
+
+// =========================================================================
+// 9. AUFGABE RENDERN
+// =========================================================================
+function renderCurrentQuestion() {
+  const stage = quizData.stages[currentStageIdx];
+  const task = stage.tasks[currentTaskIdx];
+  hintUsedForCurrent = false;
+  selectedToken = null;
+  initMatrix();
+
+  document.getElementById("qStageBadge").textContent = `Stufe ${currentStageIdx+1} / ${quizData.stages.length}`;
+  document.getElementById("qPointsBadge").textContent = `+${stage.pointsPerTask} Punkte`;
+  document.getElementById("qSubCounter").textContent = `Aufgabe ${currentTaskIdx+1} von ${stage.tasks.length}`;
+  document.getElementById("taskInstruction").innerHTML = task.instruction;
+
+  const dots = document.getElementById("qStepDots");
+  dots.innerHTML = "";
+  stage.tasks.forEach((_, idx) => {
+    const d = document.createElement("span");
+    d.className = "step-dot";
+    if (idx < currentTaskIdx) d.classList.add("done");
+    else if (idx === currentTaskIdx) d.classList.add("active");
+    dots.appendChild(d);
+  });
+
+  document.getElementById("feedbackBanner").className = "feedback";
+  document.getElementById("feedbackBanner").textContent = "";
+  document.getElementById("hintBox").style.display = "none";
+  document.getElementById("hintBox").textContent = "";
+  document.getElementById("showHintBtn").disabled = false;
+  document.getElementById("checkBtn").disabled = false;
+  document.getElementById("codeArea").value = "";
+  document.getElementById("lernpausePanelWrap").style.display = "none";
+
+  renderMatrix();
+  renderPool();
+  updateHUD();
+}
+
+// =========================================================================
+// 10. PRÜFEN
+// =========================================================================
+function check() {
+  if (gameState !== "playing") return;
+  const stage = quizData.stages[currentStageIdx];
+  const task = stage.tasks[currentTaskIdx];
+  const fb = document.getElementById("feedbackBanner");
+
+  const userRaw = matrixCells.filter(c => c.value).map(c => c.value);
+  if (userRaw.length === 0) {
+    fb.className = "feedback err";
+    fb.textContent = "Bitte platziere zuerst Tokens in der Matrix.";
+    return;
+  }
+
+  attemptsTotal++;
+  const userNorm = normalizeSequence(userRaw);
+  const expNorm = normalizeSequence(task.solution);
+
+  let correct = 0, wrong = 0;
+  const details = [];
+  const rows = [];
+  const maxLen = Math.max(userNorm.length, expNorm.length);
+
+  for (let i = 0; i < maxLen; i++) {
+    const exp = expNorm[i] || null;
+    const got = userNorm[i] || null;
+    if (exp === got) {
+      correct++;
+      rows.push({ pos: i+1, exp, got, ok: true });
+    } else {
+      wrong++;
+      rows.push({ pos: i+1, exp, got, ok: false });
+      if (details.length < 15) {
+        details.push(`Position ${i+1}: erwartet „${exp || "(Ende)"}", gesetzt „${got || "(leer)"}"`);
+      }
+    }
+  }
+
+  const allOk = wrong === 0;
+
+  if (allOk) {
+    const earned = Math.max(1, stage.pointsPerTask - (hintUsedForCurrent ? 3 : 0));
+    score += earned;
+    solvedTotal++;
+    fb.className = "feedback ok";
+    fb.textContent = `✓ Richtig! +${earned} Punkte – Nächste Aufgabe wird geladen...`;
+    updateHUD();
+    setTimeout(() => {
+      if (gameState !== "playing") return;
+      currentTaskIdx++;
+      if (currentTaskIdx >= stage.tasks.length) {
+        currentStageIdx++;
+        currentTaskIdx = 0;
+      }
+      if (currentStageIdx >= quizData.stages.length) {
+        endQuiz(false);
+      } else {
+        renderCurrentQuestion();
+      }
+    }, 1000);
+  } else {
+    if (lernpauseEnabled) {
+      fb.className = "feedback err";
+      fb.innerHTML = `<strong>${correct} / ${expNorm.length} richtig – noch nicht komplett.</strong> Schau dir die Fehleranalyse unten an.`;
+      updateHUD();
+      const tbody = document.getElementById("lernpauseTableBody");
+      tbody.innerHTML = "";
+      rows.forEach(row => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${row.pos}</td>
+          <td class="${row.ok ? "ok" : "err"}"><code>${escapeHtml(row.exp || "(Ende)")}</code></td>
+          <td class="${row.ok ? "ok" : "err"}"><code>${escapeHtml(row.got || "(leer)")}</code></td>
+          <td class="${row.ok ? "ok" : "err"}">${row.ok ? "✓ richtig" : "✗ falsch"}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      document.getElementById("lernpausePanelWrap").style.display = "block";
+    } else {
+      fb.className = "feedback err";
+      fb.innerHTML = `<strong>${correct} / ${expNorm.length} richtig – noch nicht komplett.</strong><br>${details.join("<br>")}<br><em>Die Aufgabe wird in wenigen Sekunden zurückgesetzt – versuche es erneut.</em>`;
+      updateHUD();
+      setTimeout(() => {
+        if (gameState !== "playing") return;
+        selectedToken = null;
+        initMatrix();
+        renderMatrix();
+        renderPool();
+        const fb2 = document.getElementById("feedbackBanner");
+        fb2.className = "feedback err";
+        fb2.innerHTML = `<strong>Noch nicht richtig.</strong> Baue die Lösung erneut.`;
+      }, 1800);
+    }
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+// =========================================================================
+// 11. RESET / DIREKT-EINGABE
+// =========================================================================
+function resetCurrent() {
+  selectedToken = null;
+  initMatrix();
+  renderMatrix();
+  renderPool();
+  document.getElementById("feedbackBanner").className = "feedback";
+  document.getElementById("feedbackBanner").textContent = "";
+  document.getElementById("lernpausePanelWrap").style.display = "none";
+}
+
+function simpleTokenize(text) {
+  const tokens = [];
+  const lines = text.split("\n");
+  lines.forEach((line, lineIdx) => {
+    const parts = line.trim().match(/(@?"(?:[^"\\]|\\.)*")|([A-Za-z_][A-Za-z0-9_<>]*)|(\d+)|(.)/g) || [];
+    parts.forEach(p => { if (p.trim()) tokens.push(p); });
+    if (lineIdx < lines.length - 1) tokens.push("↵");
+  });
+  return tokens;
+}
+
+function transformToMatrix() {
+  const text = document.getElementById("codeArea").value;
+  const tokens = simpleTokenize(text);
+  const totalCells = Math.max(MATRIX_MIN_CELLS, tokens.length + 50);
+  matrixCells = [];
+  for (let i = 0; i < totalCells; i++) {
+    matrixCells.push({ value: null, isBlock: false, isNewline: false });
+  }
+  tokens.forEach((tok, i) => {
+    if (i < matrixCells.length) {
+      matrixCells[i] = {
+        value: tok,
+        isBlock: tok.startsWith('@"') && tok.length > 30,
+        isNewline: tok === "↵"
+      };
+    }
+  });
+  renderMatrix();
+  renderPool();
+}
+
+// =========================================================================
+// 12. START / ENDE
+// =========================================================================
+function startQuiz() {
+  gameState = "playing";
+  currentStageIdx = 0;
+  currentTaskIdx = 0;
+  score = 0;
+  solvedTotal = 0;
+  attemptsTotal = 0;
+
+  // NEU: Timer optional
+  if (timerEnabled) {
+    timerMinutes = Math.max(1, Math.min(60, parseInt(timerMinutesInput.value, 10) || 10));
+    totalSeconds = timerMinutes * 60;
+    remainingSeconds = totalSeconds;
+
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      remainingSeconds--;
+      updateHUD();
+      if (remainingSeconds <= 0) endQuiz(true);
+    }, 1000);
+  } else {
+    totalSeconds = 0;
+    remainingSeconds = 0;
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  }
+
+  document.getElementById("startScreen").style.display = "none";
+  document.getElementById("endScreen").style.display = "none";
+  document.getElementById("quizScreen").style.display = "block";
+
+  renderCurrentQuestion();
+}
+
+function endQuiz(timeExpired) {
+  gameState = "ended";
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  document.getElementById("startScreen").style.display = "none";
+  document.getElementById("quizScreen").style.display = "none";
+  document.getElementById("endScreen").style.display = "block";
+
+  const totalTasks = getTotalTasksCount();
+  // NEU: Ohne Timer keine Zeit berechnen
+  const timeUsed = timerEnabled ? (totalSeconds - Math.max(0, remainingSeconds)) : 0;
+  const accuracy = attemptsTotal > 0 ? Math.round((solvedTotal/attemptsTotal)*100) : 0;
+
+  document.getElementById("endTitle").textContent = timeExpired
+    ? "⏰ Die Zeit ist abgelaufen!"
+    : (solvedTotal === totalTasks ? "🏆 Alle Stufen gemeistert!" : "Quiz beendet");
+  // NEU: Modus-Anzeige abhängig von Timer
+  document.getElementById("endSubtitle").textContent = timeExpired
+    ? "Die Zeit ist abgelaufen – dein Spielstand wurde ausgewertet."
+    : `Modus: ${timerEnabled ? `${timerMinutes} Minuten` : "Ohne Timer"}${lernpauseEnabled ? " · Lernpause aktiv" : ""} · ${quizData.title}`;
+
+  document.getElementById("statScore").textContent = `${score} Pkt.`;
+  document.getElementById("statSolved").textContent = `${solvedTotal} / ${totalTasks}`;
+  document.getElementById("statTimeUsed").textContent = timerEnabled ? formatTime(timeUsed) : "—";
+  document.getElementById("statAccuracy").textContent = `${accuracy} %`;
+
+  const reachedStage = Math.min(currentStageIdx+1, quizData.stages.length);
+  document.getElementById("endDetailsBox").innerHTML = `
+    Erreichte Stufe: <strong>${reachedStage} von ${quizData.stages.length}</strong> (${quizData.stages[reachedStage-1].name})
+  `;
+}
+
+// =========================================================================
+// 13. EVENTS
+// =========================================================================
+
+// NEU: Timer-Toggle + Minuten-Eingabe
+const timerCheckbox = document.getElementById("timerCheckbox");
+const timerMinutesWrap = document.getElementById("timerMinutesWrap");
+const timerMinutesInput = document.getElementById("timerMinutesInput");
+
+function syncTimerUI() {
+  timerEnabled = timerCheckbox.checked;
+  timerMinutesWrap.style.display = timerEnabled ? "block" : "none";
+  updateHUD();
+}
+timerCheckbox.addEventListener("change", syncTimerUI);
+syncTimerUI();
+
+timerMinutesInput.addEventListener("input", () => {
+  let v = parseInt(timerMinutesInput.value, 10);
+  if (isNaN(v)) v = 10;
+  if (v < 1) v = 1;
+  if (v > 60) v = 60;
+  timerMinutes = v;
+});
+
+const lpToggle = document.getElementById("lernpauseToggle");
+lpToggle.addEventListener("click", () => {
+  lernpauseEnabled = !lernpauseEnabled;
+  lpToggle.classList.toggle("enabled", lernpauseEnabled);
+});
+
+document.getElementById("startQuizBtn").addEventListener("click", startQuiz);
+document.getElementById("checkBtn").addEventListener("click", check);
+document.getElementById("resetBtn").addEventListener("click", resetCurrent);
+document.getElementById("transformBtn").addEventListener("click", transformToMatrix);
+document.getElementById("lernpauseContinueBtn").addEventListener("click", () => {
+  resetCurrent();
+});
+document.getElementById("showHintBtn").addEventListener("click", () => {
+  const hintBox = document.getElementById("hintBox");
+  hintBox.style.display = "block";
+  hintBox.textContent = "Tipp: Baue die Struktur von außen nach innen – erst Modifikatoren und Typen, dann den Namen, dann die Klammern, zuletzt den Rumpf.";
+  hintUsedForCurrent = true;
+  document.getElementById("showHintBtn").disabled = true;
+});
+document.getElementById("abortQuizBtn").addEventListener("click", () => {
+  if (confirm("Quiz wirklich vorzeitig beenden?")) endQuiz(false);
+});
+document.getElementById("restartBtn").addEventListener("click", () => {
+  gameState = "start";
+  currentStageIdx = 0;
+  currentTaskIdx = 0;
+  score = 0;
+  solvedTotal = 0;
+  attemptsTotal = 0;
+  // NEU: Restzeit abhängig von Timer
+  if (timerEnabled) {
+    remainingSeconds = timerMinutes * 60;
+  } else {
+    remainingSeconds = 0;
+  }
+  document.getElementById("endScreen").style.display = "none";
+  document.getElementById("quizScreen").style.display = "none";
+  document.getElementById("startScreen").style.display = "block";
+  updateHUD();
+});
+
+// JSON Drawer
+document.getElementById("toggleJsonBtn").addEventListener("click", () => {
+  const drawer = document.getElementById("jsonDrawer");
+  const open = drawer.style.display === "none";
+  drawer.style.display = open ? "block" : "none";
+  if (open) document.getElementById("jsonEditor").value = JSON.stringify(quizData, null, 2);
+});
+document.getElementById("applyJsonBtn").addEventListener("click", () => {
+  const err = document.getElementById("jsonErrorMsg");
+  err.textContent = "";
+  try {
+    const parsed = JSON.parse(document.getElementById("jsonEditor").value);
+    if (!parsed || !Array.isArray(parsed.stages) || parsed.stages.length === 0) {
+      throw new Error("JSON benötigt ein 'stages'-Array mit mindestens einer Stufe.");
+    }
+    quizData = parsed;
+    document.getElementById("jsonDrawer").style.display = "none";
+    document.getElementById("restartBtn").click();
+  } catch (e) {
+    err.textContent = "JSON-Fehler: " + e.message;
+  }
+});
+document.getElementById("downloadJsonBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(quizData, null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "lf5_dragdrop_quiz.json";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+document.getElementById("jsonUploadInput").addEventListener("change", async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    if (!parsed || !Array.isArray(parsed.stages) || parsed.stages.length === 0) {
+      throw new Error("JSON benötigt ein nicht-leeres 'stages'-Array.");
+    }
+    if (!parsed.title) parsed.title = file.name.replace(/\.json$/i, "") || "Eigene Challenge";
+    quizData = parsed;
+    document.getElementById("restartBtn").click();
+  } catch (err) {
+    alert("Fehler beim Laden: " + err.message);
+  }
+  e.target.value = "";
+});
+
+// SHA-256 Modal
+const tModal = document.getElementById("teacherModal");
+document.getElementById("verifyTeacherBtn").addEventListener("click", () => {
+  document.getElementById("teacherPwdInput").value = "";
+  document.getElementById("teacherModalMsg").textContent = "";
+  tModal.classList.add("open");
+});
+document.getElementById("closeTeacherBtn").addEventListener("click", () => tModal.classList.remove("open"));
+document.getElementById("confirmTeacherBtn").addEventListener("click", async () => {
+  const pwd = document.getElementById("teacherPwdInput").value;
+  const hash = await sha256Hex(pwd);
+  const msg = document.getElementById("teacherModalMsg");
+  if (hash === UNLOCK_CODE_SHA256) {
+    tModal.classList.remove("open");
+    document.getElementById("endDetailsBox").innerHTML += `
+      <div style="margin-top:8px;padding:8px 12px;background:#dcfce7;border:1px solid #16a34a;border-radius:7px;color:#166534;font-weight:700;">
+        ✓ Ergebnis offiziell durch Lehrkraft bestätigt (${score} Punkte · ${solvedTotal}/${getTotalTasksCount()} Aufgaben).
+      </div>`;
+  } else {
+    msg.textContent = "Falsches Passwort.";
+  }
+});
+document.getElementById("generateHashBtn").addEventListener("click", async () => {
+  const raw = document.getElementById("newPwdHashInput").value.trim();
+  if (!raw) return;
+  const hash = await sha256Hex(raw);
+  const out = document.getElementById("generatedHashOutput");
+  out.style.display = "block";
+  out.textContent = `const UNLOCK_CODE_SHA256 = "${hash}";`;
+});
+
+updateHUD();
+</script>
+</body>
+</html>
