@@ -1030,12 +1030,12 @@ async function runAiReview() {
   const userCode = userTokens.map(t => t === "↵" ? "\n" : t).join(" ").replace(/ \n /g, "\n");
   const expectedCode = task.solution.map(t => t === "↵" ? "\n" : t).join(" ").replace(/ \n /g, "\n");
 
-  const endpoint = studentApiProvider === "openai"
+const endpoint = studentApiProvider === "openai"
     ? "https://api.openai.com/v1/chat/completions"
     : "https://api.groq.com/openai/v1/chat/completions";
   const model = studentApiProvider === "openai"
     ? "gpt-4o-mini"
-    : "llama-3.3-70b-versatile";
+    : "openai/gpt-oss-120b";
 
   aiBtn.disabled = true;
   if (lpAiBtn) lpAiBtn.disabled = true;
