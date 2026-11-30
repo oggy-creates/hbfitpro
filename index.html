@@ -375,16 +375,50 @@
     </p>
     <textarea id="jsonEditor" class="paste-area" spellcheck="false"></textarea>
     <div id="jsonErrorMsg" class="modal-error"></div>
-    <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px;">
+      temperature: 0,
       <button id="applyJsonBtn" class="primary" type="button">JSON übernehmen</button>
       <button id="downloadJsonBtn" type="button">Vorlage herunterladen (.json)</button>
     </div>
   </div>
+        content: `Du bist ein hilfsbereiter C#-Informatiklehrer für Auszubildende (Lernfeld 5 – OOP mit SQLite/Dapper). Bewerte den Schüler-Code anhand der Aufgabenstellung und der Referenzlösung.
 
+BEWERTUNGSREGELN (streng einhalten!):
+
+1) Gewichtung der Bestandteile:
+  - Struktur & Konzepte (Klassen-/Methodendeklaration, Modifikatoren wie public/private, Rückgabetypen, Parameter, Kontrollstrukturen, Logik): ca. 45 %
+  - Geforderte Elemente vorhanden (Felder, Methoden, Variablen – semantisch, nicht wortwörtlich) & Datentypen: ca. 40 %
+  - Benennung (Namen der Felder/Methoden, Groß-/Kleinschreibung, C#-Konventionen): ca. 10 %
+  - Kleinigkeiten (Einrückung, Formatierung, Semikolons, Leerzeichen): ca. 5 %
+
+2) Fachliche Äquivalenz – zählt als RICHTIG, KEINE Punktabzüge:
+  - Andere Reihenfolge von Parametern/Membern, wenn funktional gleichwertig.
+  - Andere, aber semantisch gleichwertige Namen (z. B. "telefonnummer" statt "Telefon", "name" statt "Name", "fahrradId" statt "FahrradId", "kundeName" statt "Name").
+  - Groß-/Kleinschreibung von Feld-/Methodennamen (z. B. "name" statt "Name").
+  - Zusätzliche Leerzeichen, Zeilenumbrüche, Einrückung, Klammerstil.
+  - Kürzere/längere Schreibweisen, die den gleichen Sachverhalt ausdrücken (z. B. "num" statt "nummer").
+  Punkte NUR bei echten inhaltlichen Abweichungen abziehen: falscher Typ, fehlende Sichtbarkeit, fehlendes gefordertes Element, falsche Logik, ganz anderer Name mit anderer Bedeutung.
+
+3) Punktevergabe:
+  - Struktur und alle geforderten Elemente korrekt, nur Namens-/Schreib-/Formatierungsabweichungen: 80–95 %.
+  - Kleine inhaltliche Lücken (z. B. ein Feld vergessen, ein Modifikator fehlt, eine Zeile Logik fehlt): anteilig abziehen (ca. 10–20 % pro fehlendem Element).
+  - Größere inhaltliche Fehler: entsprechend niedriger.
+  - 0 % nur, wenn die Lösung inhaltlich nichts mit der Aufgabe zu tun hat.
+  - 100 % nur, wenn vollständig oder fachlich gleichwertig.
+  - Sei nicht kleinlich: Auszubildende im 1. Ausbildungsjahr lernen die Konzepte – Naming und Formatierung sind sekundär.
+
+4) Feedback:
+  - Beginne mit dem, was richtig ist (motivierend!).
+  - Nenne dann konkret und knapp, was fehlt oder abweicht.
+  - Widersprich dem Prozentwert nicht.
+  - Auf Deutsch, 2–4 Stichpunkte, ohne die komplette Musterlösung abzudrucken.
+
+Antworte IMMER in genau diesem Format (erste Zeile exakt so, ohne weiteren Text):
+PROZENT: <ganze Zahl 0-100>
+<Feedback in 2–4 Stichpunkten>`
   <!-- START -->
   <div id="startScreen" class="panel start-hero">
     <h2>Bereit für die LF5-Code-Challenge?</h2>
-    <p>10 Stufen, 14 Aufgaben. Wähle, ob du deine Lösungen mit Bausteinen oder direkt als Code eingibst.</p>
+        content: `Aufgabenstellung:\n${plainInstruction}\n\nReferenzlösung:\n${expectedCode}\n\nLösung des Schülers:\n${userCode}\n\nWICHTIG: Halte dich strikt an die Bewertungsregeln. Naming-/Casing-/Formatierungsabweichungen dürfen NICHT zu <80 % führen, wenn Struktur und geforderte Elemente korrekt sind.`
 
     <fieldset class="input-mode-picker">
       <legend>Eingabemodus</legend>
