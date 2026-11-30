@@ -1115,7 +1115,7 @@ async function runAiReview() {
     : "https://api.groq.com/openai/v1/chat/completions";
   const model = studentApiProvider === "openai"
     ? "gpt-4o-mini"
-    : "meta-llama/llama-4-scout-17b-16e-instruct";
+    : "llama-3.3-70b-versatile";
 
   if (lpAiBtn) lpAiBtn.disabled = true;
   aiBox.style.display = "block";
