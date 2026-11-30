@@ -96,6 +96,11 @@
   }
   .task-instruction ul { margin:6px 0 0 0; padding-left:20px; }
   .task-instruction li { margin-bottom:3px; }
+  .task-instruction .task-title {
+    display:block; margin-bottom:7px; padding:6px 9px;
+    border-left:3px solid var(--accent); border-radius:4px;
+    background:#e2e8f0; color:var(--accent); font-size:1rem; font-weight:800;
+  }
   .task-instruction code {
     font-family:var(--mono); background:#e2e8f0; padding:1px 5px;
     border-radius:3px; font-size:0.85rem; color:var(--accent);
@@ -222,6 +227,13 @@
   .start-hero h2 { margin:0 0 6px; font-size:1.4rem; }
   .start-hero p { margin:0 auto 18px; max-width:640px; color:var(--muted); font-size:0.92rem; }
   .start-btn-big { padding:12px 28px; font-size:1rem; border-radius:9px; }
+  .input-mode-picker { max-width:520px; margin:0 auto 18px; padding:0; border:0; text-align:left; }
+  .input-mode-picker legend { margin-bottom:7px; font-size:0.8rem; font-weight:700; color:var(--muted); }
+  .input-mode-options { display:flex; gap:8px; }
+  .input-mode-option { flex:1; display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px solid var(--border); border-radius:7px; background:var(--surface); cursor:pointer; font-size:0.84rem; font-weight:600; }
+  .input-mode-option:has(input:checked) { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+  .input-mode-option input { margin:0; accent-color:var(--accent); }
+  .ai-settings { display:none; }
 
   .timer-option {
     max-width: 420px;
@@ -325,7 +337,7 @@
 <header>
   <div>
     <h1>LF5 Code-Challenge – OOP mit Datenbankanbindung</h1>
-    <p>Baue Klassen, Konstruktoren und Methoden aus atomaren Tokens – Drag &amp; Drop oder Klick.</p>
+    <p>Bearbeite die Aufgaben mit Bausteinen oder direkt als Code.</p>
   </div>
   <div class="hud-bar">
     <div id="timerBox" class="hud-box">
@@ -340,9 +352,9 @@
       <span class="hud-label">Fortschritt</span>
       <span id="progressDisplay" class="hud-value">0 / 14</span>
     </div>
-    <button id="openApiKeyBtn" type="button">
+    <button id="openAssessmentSettingsBtn" type="button">
       <span id="apiKeyDot" class="api-badge-dot"></span>
-      🔑 KI-Key
+      Bewertungsmodus
     </button>
     <button id="jsonUploadBtn" type="button">🔒 JSON hochladen</button>
     <input id="jsonUploadInput" type="file" accept=".json,application/json" />
@@ -372,11 +384,15 @@
   <!-- START -->
   <div id="startScreen" class="panel start-hero">
     <h2>Bereit für die LF5-Code-Challenge?</h2>
-    <p>
-      10 Stufen, 14 Aufgaben. Du baust Klassen, Konstruktoren und Methoden aus atomaren Tokens zusammen –
-      per Drag &amp; Drop oder Klick. Whitespace, Einrückung und Zeilenumbrüche sind egal –
-      nur die Reihenfolge der Tokens zählt.
-    </p>
+    <p>10 Stufen, 14 Aufgaben. Wähle, ob du deine Lösungen mit Bausteinen oder direkt als Code eingibst.</p>
+
+    <fieldset class="input-mode-picker">
+      <legend>Eingabemodus</legend>
+      <div class="input-mode-options">
+        <label class="input-mode-option"><input type="radio" name="inputMode" value="blocks" checked /> Mit Bausteinen</label>
+        <label class="input-mode-option"><input type="radio" name="inputMode" value="text" /> Ohne Bausteine</label>
+      </div>
+    </fieldset>
 
     <div id="lernpauseToggle" class="lernpause-toggle">
       <div class="lernpause-switch"></div>
@@ -422,37 +438,31 @@
           <div id="qStepDots" class="step-dots"></div>
         </div>
       </div>
-      <div class="task-instruction" id="taskInstruction"></div>
     </div>
 
-    <div class="panel">
+    <div class="panel" id="poolPanel">
       <h2 class="panel-title">Bausteine (klicken → Zelle klicken, oder ziehen)</h2>
       <div id="pool"></div>
     </div>
 
-    <div class="panel">
-      <h2 class="panel-title">Deine Lösung (Matrix – Größe ziehen, Zellen passen sich an)</h2>
-      <div class="matrix-wrap">
+    <div class="task-instruction" id="taskInstruction"></div>
+
+    <div class="panel" id="solutionPanel">
+      <h2 class="panel-title" id="solutionPanelTitle">Deine Lösung</h2>
+      <div class="matrix-wrap" id="matrixWrap">
         <div class="matrix" id="matrix"></div>
       </div>
+      <label id="codeAreaLabel" for="codeArea" class="panel-title" style="margin-top:12px;">Code direkt eingeben</label>
+      <textarea id="codeArea" class="code-area" spellcheck="false" placeholder="public void SpeichereFahrrad(&#10;    Fahrrad fahrrad&#10;)&#10;{&#10;    ...&#10;}"></textarea>
       <div id="hintBox" class="hint-box"></div>
       <div id="feedbackBanner" class="feedback"></div>
       <div id="aiFeedbackBox" class="ai-feedback-box"></div>
       <div class="actions">
         <button id="showHintBtn" type="button">💡 Tipp (-3 Pkt.)</button>
         <button id="checkBtn" class="primary" type="button">Antwort prüfen ✓</button>
-        <button id="aiCheckBtn" class="ai-btn" type="button" style="display:none;">🤖 KI-Korrektur</button>
         <button id="nextTaskBtn" class="primary" type="button" style="display:none;">Weiter zur nächsten Aufgabe →</button>
         <button id="resetBtn" type="button">Zurücksetzen</button>
         <button id="abortQuizBtn" type="button">Quiz vorzeitig beenden</button>
-      </div>
-    </div>
-
-    <div class="panel">
-      <h2 class="panel-title">Direkt tippen (wird in die Matrix übernommen)</h2>
-      <textarea id="codeArea" class="code-area" spellcheck="false" placeholder="public void SpeichereFahrrad(&#10;    Fahrrad fahrrad&#10;)&#10;{&#10;    ...&#10;}"></textarea>
-      <div class="actions">
-        <button id="transformBtn" class="primary" type="button">In Matrix übernehmen</button>
       </div>
     </div>
 
@@ -470,7 +480,7 @@
           <tbody id="lernpauseTableBody"></tbody>
         </table>
         <div class="lernpause-actions">
-          <button id="lernpauseAiBtn" class="ai-btn" type="button" style="display:none;">🤖 Fehler von KI erklären lassen</button>
+          <button id="lernpauseAiBtn" class="ai-btn" type="button" style="display:none;">🧠 Fehler intelligent erklären lassen</button>
           <button id="lernpauseContinueBtn" class="primary" type="button">Weiter zur gleichen Aufgabe →</button>
         </div>
       </div>
@@ -496,30 +506,47 @@
 
 </main>
 
-<!-- MODAL: API-KEY FÜR SCHÜLER -->
+<!-- MODAL: BEWERTUNGSMODUS -->
 <div id="apiKeyModal" class="modal-backdrop" role="dialog" aria-modal="true">
   <div class="modal-card">
-    <h3>🔑 KI-API-Key hinterlegen</h3>
-    <p>
-      Hinterlege deinen eigenen API-Key (z. B. Groq oder OpenAI), damit die KI deine Lösung prüft und dir erklärt, was noch fehlt.
-      Der Key bleibt nur für diese Browser-Sitzung gespeichert.
-    </p>
+    <h3>Bewertungsmodus</h3>
+    <p>Wähle die automatische Prüfung oder die intelligente Bewertung. Zugangsdaten gelten für diese Browser-Sitzung.</p>
     <div class="modal-field">
+      <label for="gradingModeSelect">Bewertung</label>
+      <select id="gradingModeSelect" style="width:100%;">
+        <option value="automatic">Automatische Prüfung</option>
+        <option value="ai">Intelligente Bewertung</option>
+      </select>
+    </div>
+    <div id="aiProviderSettings" class="ai-settings">
+      <div class="modal-field">
       <label for="apiProviderSelect">Anbieter / Endpunkt</label>
       <select id="apiProviderSelect" style="width:100%;">
         <option value="groq">Groq (api.groq.com – llama-3.3-70b-versatile)</option>
         <option value="openai">OpenAI (api.openai.com – gpt-4o-mini)</option>
       </select>
-    </div>
-    <div class="modal-field">
-      <label for="studentApiKeyInput">API-Key</label>
-      <input id="studentApiKeyInput" type="password" placeholder="gsk_... oder sk-..." style="width:100%;" />
+      </div>
+      <div class="modal-field">
+      <label for="studentApiKeyInput">Schlüssel für die intelligente Bewertung</label>
+      <input id="studentApiKeyInput" type="password" placeholder="Schlüssel eingeben" style="width:100%;" />
+      </div>
     </div>
     <div id="apiKeyModalMsg" class="modal-error"></div>
     <div class="modal-row">
-      <button id="saveApiKeyBtn" class="primary" type="button">Speichern</button>
-      <button id="clearApiKeyBtn" type="button">Key entfernen</button>
-      <button id="closeApiKeyBtn" type="button">Schließen</button>
+      <button id="saveAssessmentSettingsBtn" class="primary" type="button">Einstellungen speichern</button>
+      <button id="clearApiKeyBtn" type="button">Schlüssel entfernen</button>
+      <button id="closeAssessmentSettingsBtn" type="button">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<div id="leaveConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="leaveConfirmTitle">
+  <div class="modal-card">
+    <h3 id="leaveConfirmTitle">Spiel verlassen?</h3>
+    <p>Wenn du jetzt zurückgehst oder die Seite schließt, wird die laufende Challenge beendet und als verloren gewertet.</p>
+    <div class="modal-row">
+      <button id="stayInQuizBtn" class="primary" type="button">Weiterspielen</button>
+      <button id="confirmLeaveBtn" type="button">Spiel beenden</button>
     </div>
   </div>
 </div>
@@ -665,10 +692,12 @@ function normalizeSequence(tokens) {
 }
 
 // =========================================================================
-// 5. ZUSTAND & KI-KEY VERWALTUNG
+// 5. ZUSTAND & BEWERTUNGSZUGANG
 // =========================================================================
 let quizData = JSON.parse(JSON.stringify(DEFAULT_QUIZ_DATA));
 let lernpauseEnabled = false;
+let inputMode = "blocks";
+let gradingMode = sessionStorage.getItem("lf5_grading_mode") || "automatic";
 let timerEnabled = true;
 let timerMinutes = 10;
 let gameState = "start";
@@ -678,14 +707,17 @@ let score = 0;
 let solvedTotal = 0;
 let attemptsTotal = 0;
 let hintUsedForCurrent = false;
-let aiAwardedForCurrent = false; // pro Aufgabe nur einmal Punkte per KI
+let aiAwardedForCurrent = false; // pro Aufgabe nur einmal Punkte über die intelligente Bewertung
 let matrixCells = [];
 let selectedToken = null;
 let totalSeconds = 600;
 let remainingSeconds = 600;
 let timerInterval = null;
+let quizHistoryGuard = false;
+const forfeitedLastPageLoad = sessionStorage.getItem("lf5_forfeit_pending") === "1";
+sessionStorage.removeItem("lf5_forfeit_pending");
 
-// KI-Konfiguration (in sessionStorage für die aktuelle Browser-Sitzung)
+// Zugangsdaten (in sessionStorage für die aktuelle Browser-Sitzung)
 let studentApiKey = sessionStorage.getItem("lf5_student_api_key") || "";
 let studentApiProvider = sessionStorage.getItem("lf5_student_api_provider") || "groq";
 
@@ -693,10 +725,36 @@ function syncApiKeyUI() {
   const hasKey = studentApiKey.trim().length > 0;
   const dot = document.getElementById("apiKeyDot");
   if (dot) dot.classList.toggle("active", hasKey);
-  const aiCheckBtn = document.getElementById("aiCheckBtn");
-  if (aiCheckBtn) aiCheckBtn.style.display = hasKey ? "inline-flex" : "none";
   const lpAiBtn = document.getElementById("lernpauseAiBtn");
-  if (lpAiBtn) lpAiBtn.style.display = hasKey ? "inline-flex" : "none";
+  if (lpAiBtn) lpAiBtn.style.display = hasKey && gradingMode === "ai" ? "inline-flex" : "none";
+}
+
+function applyInputModeUI() {
+  const usesBlocks = inputMode === "blocks";
+  document.getElementById("poolPanel").style.display = usesBlocks ? "block" : "none";
+  document.getElementById("matrixWrap").style.display = usesBlocks ? "block" : "none";
+  document.getElementById("solutionPanelTitle").textContent = usesBlocks
+    ? "Deine Lösung (mit Bausteinen)"
+    : "Direkt tippen (ohne Bausteine)";
+  document.getElementById("codeAreaLabel").textContent = usesBlocks
+    ? "Code direkt eingeben (wird automatisch in Bausteine zerlegt)"
+    : "Deine Lösung";
+}
+
+function getCurrentUserTokens() {
+  if (inputMode === "blocks") {
+    return matrixCells.filter(cell => cell.value).map(cell => cell.value);
+  }
+  return simpleTokenize(document.getElementById("codeArea").value);
+}
+
+function syncCodeAreaFromMatrix() {
+  if (inputMode !== "blocks") return;
+  document.getElementById("codeArea").value = matrixCells
+    .filter(cell => cell.value)
+    .map(cell => cell.isNewline ? "\n" : cell.value)
+    .join(" ")
+    .replace(/ *\n */g, "\n");
 }
 
 function getTotalTasksCount() {
@@ -830,10 +888,12 @@ function renderMatrix() {
         selectedToken = null;
         renderMatrix();
         renderPool();
+        syncCodeAreaFromMatrix();
       } else if (cell.value) {
         matrixCells[idx] = { value: null, isBlock: false, isNewline: false };
         renderMatrix();
         renderPool();
+        syncCodeAreaFromMatrix();
       }
     });
 
@@ -849,6 +909,7 @@ function renderMatrix() {
         };
         renderMatrix();
         renderPool();
+        syncCodeAreaFromMatrix();
       } catch (err) {}
     });
 
@@ -862,6 +923,7 @@ function renderMatrix() {
       }
       renderMatrix();
       renderPool();
+      syncCodeAreaFromMatrix();
     });
 
     matrixEl.appendChild(div);
@@ -882,7 +944,11 @@ function renderCurrentQuestion() {
   document.getElementById("qStageBadge").textContent = `Stufe ${currentStageIdx+1} / ${quizData.stages.length}`;
   document.getElementById("qPointsBadge").textContent = `+${stage.pointsPerTask} Punkte`;
   document.getElementById("qSubCounter").textContent = `Aufgabe ${currentTaskIdx+1} von ${stage.tasks.length}`;
-  document.getElementById("taskInstruction").innerHTML = task.instruction;
+  document.getElementById("taskInstruction").innerHTML = task.instruction.replace(
+    /<strong>(\d+\.\d+\s*[–-]\s*[^<]+)<\/strong>/,
+    '<strong class="task-title">Aufgabe $1</strong>'
+  );
+  applyInputModeUI();
 
   const dots = document.getElementById("qStepDots");
   dots.innerHTML = "";
@@ -913,18 +979,24 @@ function renderCurrentQuestion() {
 }
 
 // =========================================================================
-// 10. PRÜFEN (LOKAL + KI-KORREKTUR)
+// 10. PRÜFEN (LOKAL + INTELLIGENTE BEWERTUNG)
 // =========================================================================
 function check() {
   if (gameState !== "playing") return;
+  if (gradingMode === "ai") {
+    runAiReview();
+    return;
+  }
   const stage = quizData.stages[currentStageIdx];
   const task = stage.tasks[currentTaskIdx];
   const fb = document.getElementById("feedbackBanner");
 
-  const userRaw = matrixCells.filter(c => c.value).map(c => c.value);
+  const userRaw = getCurrentUserTokens();
   if (userRaw.length === 0) {
     fb.className = "feedback err";
-    fb.textContent = "Bitte platziere zuerst Tokens in der Matrix.";
+    fb.textContent = inputMode === "blocks"
+      ? "Bitte platziere Bausteine oder gib Code in das Eingabefeld ein."
+      : "Bitte gib zuerst deine Lösung ein.";
     return;
   }
 
@@ -957,7 +1029,7 @@ function check() {
   if (allOk) {
     if (aiAwardedForCurrent) {
       fb.className = "feedback ok";
-      fb.textContent = "✓ Richtig! (Punkte wurden bereits per KI-Korrektur vergeben)";
+      fb.textContent = "✓ Richtig! (Punkte wurden bereits über die intelligente Bewertung vergeben)";
       return;
     }
     const earned = Math.max(1, stage.pointsPerTask - (hintUsedForCurrent ? 3 : 0));
@@ -1008,6 +1080,7 @@ function check() {
         renderMatrix();
         renderPool();
         const fb2 = document.getElementById("feedbackBanner");
+        document.getElementById("codeArea").value = "";
         fb2.className = "feedback err";
         fb2.innerHTML = `<strong>Noch nicht richtig.</strong> Baue die Lösung erneut.`;
       }, 1800);
@@ -1018,18 +1091,19 @@ function check() {
 async function runAiReview() {
   if (gameState !== "playing") return;
   const aiBox = document.getElementById("aiFeedbackBox");
-  const aiBtn = document.getElementById("aiCheckBtn");
   const lpAiBtn = document.getElementById("lernpauseAiBtn");
 
   if (!studentApiKey.trim()) {
-    openApiKeyModal();
+    openAssessmentSettings();
     return;
   }
 
-  const userTokens = matrixCells.filter(c => c.value).map(c => c.value);
+  const userTokens = getCurrentUserTokens();
   if (userTokens.length === 0) {
     aiBox.style.display = "block";
-    aiBox.textContent = "Bitte platziere zuerst Tokens in der Matrix, bevor du die KI-Korrektur startest.";
+    aiBox.textContent = inputMode === "blocks"
+      ? "Bitte platziere Bausteine oder gib Code ein, bevor du die Bewertung startest."
+      : "Bitte gib zuerst deine Lösung ein, bevor du die Bewertung startest.";
     return;
   }
 
@@ -1046,10 +1120,9 @@ async function runAiReview() {
     ? "gpt-4o-mini"
     : "openai/gpt-oss-120b";
 
-  aiBtn.disabled = true;
   if (lpAiBtn) lpAiBtn.disabled = true;
   aiBox.style.display = "block";
-  aiBox.textContent = "🤖 KI analysiert deine Lösung...";
+  aiBox.textContent = "🧠 Die intelligente Bewertung prüft deine Lösung...";
 
   try {
     const response = await fetch(endpoint, {
@@ -1081,7 +1154,7 @@ async function runAiReview() {
     }
 
     const data = await response.json();
-    const reply = data.choices?.[0]?.message?.content?.trim() || "Keine Antwort von der KI erhalten.";
+    const reply = data.choices?.[0]?.message?.content?.trim() || "Keine Rückmeldung erhalten.";
 
     // Prozentwert parsen und Feedback-Text isolieren
     const match = reply.match(/PROZENT:\s*(\d{1,3})/i);
@@ -1110,11 +1183,10 @@ async function runAiReview() {
         pointsInfo += "\n(Für diese Aufgabe wurden bereits Punkte vergeben.)";
       }
     }
-    aiBox.innerHTML = `<strong>🤖 KI-Feedback:</strong>\n${escapeHtml(feedbackText)}${pointsInfo}`;
+    aiBox.innerHTML = `<strong>🧠 Intelligente Bewertung:</strong>\n${escapeHtml(feedbackText)}${pointsInfo}`;
   } catch (err) {
-    aiBox.innerHTML = `<strong>⚠️ Fehler bei der KI-Abfrage:</strong>\n${escapeHtml(err.message)}\nPrüfe deinen API-Key unter „🔑 KI-Key“.`;
+    aiBox.innerHTML = `<strong>⚠️ Die intelligente Bewertung ist fehlgeschlagen:</strong>\n${escapeHtml(err.message)}\nPrüfe Bewertungsmodus und Zugangsdaten.`;
   } finally {
-    aiBtn.disabled = false;
     if (lpAiBtn) lpAiBtn.disabled = false;
   }
 }
@@ -1147,6 +1219,7 @@ function goToNextTask() {
 function resetCurrent() {
   selectedToken = null;
   initMatrix();
+  document.getElementById("codeArea").value = "";
   renderMatrix();
   renderPool();
   document.getElementById("feedbackBanner").className = "feedback";
@@ -1190,8 +1263,19 @@ function transformToMatrix() {
 // =========================================================================
 // 12. START / ENDE
 // =========================================================================
+function pushQuizHistoryGuard() {
+  try {
+    history.pushState({ lf5QuizGuard: true }, "", location.href);
+    quizHistoryGuard = true;
+  } catch {
+    quizHistoryGuard = false;
+  }
+}
+
 function startQuiz() {
   gameState = "playing";
+  sessionStorage.removeItem("lf5_forfeit_pending");
+  pushQuizHistoryGuard();
   currentStageIdx = 0;
   currentTaskIdx = 0;
   score = 0;
@@ -1222,8 +1306,11 @@ function startQuiz() {
   renderCurrentQuestion();
 }
 
-function endQuiz(timeExpired) {
+function endQuiz(timeExpired, forfeited = false) {
   gameState = "ended";
+  quizHistoryGuard = false;
+  sessionStorage.removeItem("lf5_forfeit_pending");
+  document.getElementById("leaveConfirmModal").classList.remove("open");
   if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
   document.getElementById("startScreen").style.display = "none";
   document.getElementById("quizScreen").style.display = "none";
@@ -1233,12 +1320,16 @@ function endQuiz(timeExpired) {
   const timeUsed = timerEnabled ? (totalSeconds - Math.max(0, remainingSeconds)) : 0;
   const accuracy = attemptsTotal > 0 ? Math.round((solvedTotal/attemptsTotal)*100) : 0;
 
-  document.getElementById("endTitle").textContent = timeExpired
-    ? "⏰ Die Zeit ist abgelaufen!"
-    : (solvedTotal === totalTasks ? "🏆 Alle Stufen gemeistert!" : "Quiz beendet");
-  document.getElementById("endSubtitle").textContent = timeExpired
-    ? "Die Zeit ist abgelaufen – dein Spielstand wurde ausgewertet."
-    : `Modus: ${timerEnabled ? `${timerMinutes} Minuten` : "Ohne Timer"}${lernpauseEnabled ? " · Lernpause aktiv" : ""} · ${quizData.title}`;
+  document.getElementById("endTitle").textContent = forfeited
+    ? "Spiel verloren"
+    : timeExpired
+      ? "⏰ Die Zeit ist abgelaufen!"
+      : (solvedTotal === totalTasks ? "🏆 Alle Stufen gemeistert!" : "Quiz beendet");
+  document.getElementById("endSubtitle").textContent = forfeited
+    ? "Du hast die laufende Challenge verlassen. Sie wurde als verloren gewertet."
+    : timeExpired
+      ? "Die Zeit ist abgelaufen – dein Spielstand wurde ausgewertet."
+      : `Modus: ${timerEnabled ? `${timerMinutes} Minuten` : "Ohne Timer"}${lernpauseEnabled ? " · Lernpause aktiv" : ""} · ${quizData.title}`;
 
   document.getElementById("statScore").textContent = `${score} Pkt.`;
   document.getElementById("statSolved").textContent = `${solvedTotal} / ${totalTasks}`;
@@ -1282,11 +1373,21 @@ lpToggle.addEventListener("click", () => {
 
 document.getElementById("startQuizBtn").addEventListener("click", startQuiz);
 document.getElementById("checkBtn").addEventListener("click", check);
-document.getElementById("aiCheckBtn").addEventListener("click", runAiReview);
 document.getElementById("lernpauseAiBtn").addEventListener("click", runAiReview);
 document.getElementById("nextTaskBtn").addEventListener("click", goToNextTask);
 document.getElementById("resetBtn").addEventListener("click", resetCurrent);
-document.getElementById("transformBtn").addEventListener("click", transformToMatrix);
+document.getElementById("codeArea").addEventListener("input", () => {
+  if (inputMode === "blocks") transformToMatrix();
+});
+document.querySelectorAll('input[name="inputMode"]').forEach(radio => {
+  radio.addEventListener("change", () => {
+    inputMode = radio.value;
+    applyInputModeUI();
+    if (inputMode === "blocks" && document.getElementById("codeArea").value.trim()) {
+      transformToMatrix();
+    }
+  });
+});
 document.getElementById("lernpauseContinueBtn").addEventListener("click", () => {
   resetCurrent();
 });
@@ -1298,10 +1399,31 @@ document.getElementById("showHintBtn").addEventListener("click", () => {
   document.getElementById("showHintBtn").disabled = true;
 });
 document.getElementById("abortQuizBtn").addEventListener("click", () => {
-  if (confirm("Quiz wirklich vorzeitig beenden?")) endQuiz(false);
+  document.getElementById("leaveConfirmModal").classList.add("open");
+});
+document.getElementById("stayInQuizBtn").addEventListener("click", () => {
+  document.getElementById("leaveConfirmModal").classList.remove("open");
+});
+document.getElementById("confirmLeaveBtn").addEventListener("click", () => {
+  endQuiz(false, true);
+});
+window.addEventListener("popstate", () => {
+  if (gameState !== "playing" || !quizHistoryGuard) return;
+  pushQuizHistoryGuard();
+  document.getElementById("leaveConfirmModal").classList.add("open");
+});
+window.addEventListener("beforeunload", event => {
+  if (gameState !== "playing") return;
+  sessionStorage.setItem("lf5_forfeit_pending", "1");
+  setTimeout(() => {
+    if (gameState === "playing") sessionStorage.removeItem("lf5_forfeit_pending");
+  }, 0);
+  event.preventDefault();
+  event.returnValue = "";
 });
 document.getElementById("restartBtn").addEventListener("click", () => {
   gameState = "start";
+  quizHistoryGuard = false;
   currentStageIdx = 0;
   currentTaskIdx = 0;
   score = 0;
@@ -1318,41 +1440,63 @@ document.getElementById("restartBtn").addEventListener("click", () => {
   updateHUD();
 });
 
-// API-Key Modal
+// Zugangsdaten-Dialog
 const apiKeyModal = document.getElementById("apiKeyModal");
 function openApiKeyModal() {
   document.getElementById("apiProviderSelect").value = studentApiProvider;
   document.getElementById("studentApiKeyInput").value = studentApiKey;
+  document.getElementById("gradingModeSelect").value = gradingMode;
   document.getElementById("apiKeyModalMsg").textContent = "";
+  syncAssessmentModeUI();
   apiKeyModal.classList.add("open");
 }
-document.getElementById("openApiKeyBtn").addEventListener("click", openApiKeyModal);
-document.getElementById("closeApiKeyBtn").addEventListener("click", () => apiKeyModal.classList.remove("open"));
-document.getElementById("saveApiKeyBtn").addEventListener("click", () => {
+function openAssessmentSettings() {
+  openPasswordGate(
+    "assessment_settings",
+    "Bewertungsmodus entsperren",
+    "Bitte Passwort eingeben, um Bewertungsmodus und Zugangsdaten für die intelligente Bewertung zu ändern:"
+  );
+}
+function syncAssessmentModeUI() {
+  document.getElementById("aiProviderSettings").style.display =
+    document.getElementById("gradingModeSelect").value === "ai" ? "block" : "none";
+}
+document.getElementById("openAssessmentSettingsBtn").addEventListener("click", openAssessmentSettings);
+document.getElementById("gradingModeSelect").addEventListener("change", syncAssessmentModeUI);
+document.getElementById("closeAssessmentSettingsBtn").addEventListener("click", () => apiKeyModal.classList.remove("open"));
+document.getElementById("saveAssessmentSettingsBtn").addEventListener("click", () => {
   const key = document.getElementById("studentApiKeyInput").value.trim();
   const provider = document.getElementById("apiProviderSelect").value;
-  if (!key) {
-    document.getElementById("apiKeyModalMsg").textContent = "Bitte gib einen gültigen API-Key ein.";
+  const selectedGradingMode = document.getElementById("gradingModeSelect").value;
+  if (selectedGradingMode === "ai" && !key) {
+    document.getElementById("apiKeyModalMsg").textContent = "Für die intelligente Bewertung wird ein Schlüssel benötigt.";
     return;
   }
-  studentApiKey = key;
+  gradingMode = selectedGradingMode;
+  sessionStorage.setItem("lf5_grading_mode", gradingMode);
+  if (key) {
+    studentApiKey = key;
+    sessionStorage.setItem("lf5_student_api_key", studentApiKey);
+  }
   studentApiProvider = provider;
-  sessionStorage.setItem("lf5_student_api_key", studentApiKey);
   sessionStorage.setItem("lf5_student_api_provider", studentApiProvider);
   syncApiKeyUI();
   apiKeyModal.classList.remove("open");
 });
 document.getElementById("clearApiKeyBtn").addEventListener("click", () => {
   studentApiKey = "";
+  gradingMode = "automatic";
   sessionStorage.removeItem("lf5_student_api_key");
+  sessionStorage.setItem("lf5_grading_mode", gradingMode);
   document.getElementById("studentApiKeyInput").value = "";
+  document.getElementById("gradingModeSelect").value = gradingMode;
+  syncAssessmentModeUI();
   syncApiKeyUI();
-  apiKeyModal.classList.remove("open");
 });
 
 // Passwortgeschützte Aktionen (SHA-256)
 const tModal = document.getElementById("teacherModal");
-let pendingProtectedAction = "verify"; // "verify" | "json_template" | "json_upload"
+let pendingProtectedAction = "verify"; // "verify" | "json_template" | "json_upload" | "assessment_settings"
 
 function openPasswordGate(action, title, desc) {
   pendingProtectedAction = action;
@@ -1457,6 +1601,8 @@ async function handlePasswordConfirm() {
     document.getElementById("jsonEditor").value = JSON.stringify(quizData, null, 2);
   } else if (pendingProtectedAction === "json_upload") {
     document.getElementById("jsonUploadInput").click();
+  } else if (pendingProtectedAction === "assessment_settings") {
+    openApiKeyModal();
   } else {
     document.getElementById("endDetailsBox").innerHTML += `
       <div style="margin-top:8px;padding:8px 12px;background:#dcfce7;border:1px solid #16a34a;border-radius:7px;color:#166534;font-weight:700;">
@@ -1480,7 +1626,9 @@ document.getElementById("generateHashBtn").addEventListener("click", async () =>
 });
 
 syncApiKeyUI();
+applyInputModeUI();
 updateHUD();
+if (forfeitedLastPageLoad) endQuiz(false, true);
 </script>
 </body>
 </html>
