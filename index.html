@@ -442,6 +442,7 @@
         <button id="showHintBtn" type="button">💡 Tipp (-3 Pkt.)</button>
         <button id="checkBtn" class="primary" type="button">Antwort prüfen ✓</button>
         <button id="aiCheckBtn" class="ai-btn" type="button" style="display:none;">🤖 KI-Korrektur</button>
+        <button id="nextTaskBtn" class="primary" type="button" style="display:none;">Weiter zur nächsten Aufgabe →</button>
         <button id="resetBtn" type="button">Zurücksetzen</button>
         <button id="abortQuizBtn" type="button">Quiz vorzeitig beenden</button>
       </div>
@@ -677,6 +678,7 @@ let score = 0;
 let solvedTotal = 0;
 let attemptsTotal = 0;
 let hintUsedForCurrent = false;
+let aiAwardedForCurrent = false; // pro Aufgabe nur einmal Punkte per KI
 let matrixCells = [];
 let selectedToken = null;
 let totalSeconds = 600;
@@ -873,6 +875,7 @@ function renderCurrentQuestion() {
   const stage = quizData.stages[currentStageIdx];
   const task = stage.tasks[currentTaskIdx];
   hintUsedForCurrent = false;
+  aiAwardedForCurrent = false;
   selectedToken = null;
   initMatrix();
 
@@ -901,6 +904,7 @@ function renderCurrentQuestion() {
   document.getElementById("checkBtn").disabled = false;
   document.getElementById("codeArea").value = "";
   document.getElementById("lernpausePanelWrap").style.display = "none";
+  document.getElementById("nextTaskBtn").style.display = "none";
 
   renderMatrix();
   renderPool();
@@ -951,6 +955,11 @@ function check() {
   const allOk = wrong === 0;
 
   if (allOk) {
+    if (aiAwardedForCurrent) {
+      fb.className = "feedback ok";
+      fb.textContent = "✓ Richtig! (Punkte wurden bereits per KI-Korrektur vergeben)";
+      return;
+    }
     const earned = Math.max(1, stage.pointsPerTask - (hintUsedForCurrent ? 3 : 0));
     score += earned;
     solvedTotal++;
@@ -1030,7 +1039,7 @@ async function runAiReview() {
   const userCode = userTokens.map(t => t === "↵" ? "\n" : t).join(" ").replace(/ \n /g, "\n");
   const expectedCode = task.solution.map(t => t === "↵" ? "\n" : t).join(" ").replace(/ \n /g, "\n");
 
-const endpoint = studentApiProvider === "openai"
+  const endpoint = studentApiProvider === "openai"
     ? "https://api.openai.com/v1/chat/completions"
     : "https://api.groq.com/openai/v1/chat/completions";
   const model = studentApiProvider === "openai"
@@ -1052,11 +1061,11 @@ const endpoint = studentApiProvider === "openai"
       body: JSON.stringify({
         model,
         temperature: 0.2,
-        max_tokens: 450,
+        max_tokens: 600,
         messages: [
           {
             role: "system",
-            content: "Du bist ein hilfsbereiter C#-Informatiklehrer für Auszubildende (Lernfeld 5 – OOP mit SQLite/Dapper). Bewerte den Schüler-Code anhand der Aufgabenstellung und der Referenzlösung kurz, konkret und freundlich auf Deutsch. Wenn der Code fachlich äquivalent ist (z. B. nur andere Parameterreihenfolge oder kleine Schreibvariante), lobe das. Wenn Fehler vorliegen, erkläre in 2–4 kurzen Stichpunkten, was konkret fehlt oder vertauscht ist, ohne die komplette Musterlösung einfach abzudrucken."
+            content: "Du bist ein hilfsbereiter C#-Informatiklehrer für Auszubildende (Lernfeld 5 – OOP mit SQLite/Dapper). Bewerte den Schüler-Code anhand der Aufgabenstellung und der Referenzlösung. Fachlich äquivalenter Code (andere Parameterreihenfolge, kleine Schreibvarianten) gilt als richtig. Antworte IMMER in genau diesem Format:\n\nPROZENT: <ganze Zahl 0-100>\n<kurzes, freundliches Feedback auf Deutsch in 2–4 Stichpunkten, ohne die komplette Musterlösung abzudrucken>\n\nDie erste Zeile muss exakt 'PROZENT: ' gefolgt von der Zahl sein, ohne weiteren Text."
           },
           {
             role: "user",
@@ -1073,7 +1082,33 @@ const endpoint = studentApiProvider === "openai"
 
     const data = await response.json();
     const reply = data.choices?.[0]?.message?.content?.trim() || "Keine Antwort von der KI erhalten.";
-    aiBox.innerHTML = `<strong>🤖 KI-Feedback:</strong>\n${escapeHtml(reply)}`;
+
+    // Prozentwert parsen und Feedback-Text isolieren
+    const match = reply.match(/PROZENT:\s*(\d{1,3})/i);
+    let percent = match ? Math.max(0, Math.min(100, parseInt(match[1], 10))) : null;
+    const feedbackText = reply.replace(/PROZENT:\s*\d{1,3}\s*%?/i, "").trim();
+
+    let pointsInfo = "";
+    if (percent !== null) {
+      const maxPts = stage.pointsPerTask - (hintUsedForCurrent ? 3 : 0);
+      const earned = Math.round(maxPts * percent / 100);
+      pointsInfo = `\n\n<strong>Bewertung: ${percent} % → ${earned} von ${maxPts} Punkten</strong>`;
+
+      if (!aiAwardedForCurrent) {
+        aiAwardedForCurrent = true;
+        score += earned;
+        if (percent >= 100) solvedTotal++;
+        attemptsTotal++;
+        updateHUD();
+        pointsInfo += percent >= 100
+          ? "\n✓ Aufgabe vollständig gelöst."
+          : "\nTeilpunkte wurden gutgeschrieben. Du kannst jetzt zur nächsten Aufgabe.";
+        showNextTaskButton();
+      } else {
+        pointsInfo += "\n(Für diese Aufgabe wurden bereits Punkte vergeben.)";
+      }
+    }
+    aiBox.innerHTML = `<strong>🤖 KI-Feedback:</strong>\n${escapeHtml(feedbackText)}${pointsInfo}`;
   } catch (err) {
     aiBox.innerHTML = `<strong>⚠️ Fehler bei der KI-Abfrage:</strong>\n${escapeHtml(err.message)}\nPrüfe deinen API-Key unter „🔑 KI-Key“.`;
   } finally {
@@ -1084,6 +1119,24 @@ const endpoint = studentApiProvider === "openai"
 
 function escapeHtml(s) {
   return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function showNextTaskButton() {
+  document.getElementById("nextTaskBtn").style.display = "inline-flex";
+}
+
+function goToNextTask() {
+  const stage = quizData.stages[currentStageIdx];
+  currentTaskIdx++;
+  if (currentTaskIdx >= stage.tasks.length) {
+    currentStageIdx++;
+    currentTaskIdx = 0;
+  }
+  if (currentStageIdx >= quizData.stages.length) {
+    endQuiz(false);
+  } else {
+    renderCurrentQuestion();
+  }
 }
 
 // =========================================================================
@@ -1229,6 +1282,7 @@ document.getElementById("startQuizBtn").addEventListener("click", startQuiz);
 document.getElementById("checkBtn").addEventListener("click", check);
 document.getElementById("aiCheckBtn").addEventListener("click", runAiReview);
 document.getElementById("lernpauseAiBtn").addEventListener("click", runAiReview);
+document.getElementById("nextTaskBtn").addEventListener("click", goToNextTask);
 document.getElementById("resetBtn").addEventListener("click", resetCurrent);
 document.getElementById("transformBtn").addEventListener("click", transformToMatrix);
 document.getElementById("lernpauseContinueBtn").addEventListener("click", () => {
