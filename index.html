@@ -11,6 +11,7 @@
     --ok-bg:#dcfce7; --ok-border:#16a34a;
     --err-bg:#fee2e2; --err-border:#dc2626;
     --warn-bg:#fef3c7; --warn-border:#d97706;
+    --ai-bg:#eff6ff; --ai-border:#2563eb;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
@@ -38,7 +39,7 @@
   .hud-box.timer-danger { background:var(--err-bg); border-color:var(--err-border); animation:pulse 1s infinite; }
   @keyframes pulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.03);} }
 
-  button, .file-label, input[type="text"], input[type="password"] {
+  button, .file-label, input[type="text"], input[type="password"], select {
     font-family:var(--sans); font-size:0.82rem; padding:7px 12px;
     border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--text);
   }
@@ -49,8 +50,15 @@
   button:hover, .file-label:hover { background:var(--surface-alt); border-color:#94a3b8; }
   button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
   button.primary:hover { background:#334155; }
+  button.ai-btn { background:var(--ai-bg); color:#1d4ed8; border-color:var(--ai-border); }
+  button.ai-btn:hover { background:#dbeafe; }
   button:disabled { opacity:0.5; cursor:not-allowed; }
   input[type="file"] { display:none; }
+
+  .api-badge-dot {
+    width:8px; height:8px; border-radius:50%; background:#94a3b8; display:inline-block;
+  }
+  .api-badge-dot.active { background:#16a34a; }
 
   .progress-strip { height:5px; background:#e2e8f0; }
   .progress-fill { height:100%; width:0%; background:#16a34a; transition:width 0.3s ease; }
@@ -173,6 +181,13 @@
     background:var(--warn-bg); border:1px solid var(--warn-border);
     color:#92400e; font-size:0.82rem; display:none;
   }
+  .ai-feedback-box {
+    margin-top:10px; padding:12px 14px; border-radius:8px;
+    background:var(--ai-bg); border:1px solid var(--ai-border);
+    color:#1e3a8a; font-size:0.84rem; line-height:1.55; display:none;
+    white-space:pre-wrap;
+  }
+  .ai-feedback-box strong { color:#172554; }
 
   .lernpause-panel {
     display:none; margin-top:14px;
@@ -201,14 +216,13 @@
     font-family:var(--mono); background:#f1f5f9;
     padding:1px 5px; border-radius:3px; font-size:0.74rem;
   }
-  .lernpause-actions { margin-top:12px; display:flex; justify-content:flex-end; }
+  .lernpause-actions { margin-top:12px; display:flex; justify-content:flex-end; gap:8px; }
 
   .start-hero { text-align:center; padding:24px 14px; }
   .start-hero h2 { margin:0 0 6px; font-size:1.4rem; }
   .start-hero p { margin:0 auto 18px; max-width:640px; color:var(--muted); font-size:0.92rem; }
   .start-btn-big { padding:12px 28px; font-size:1rem; border-radius:9px; }
 
-  /* --- NEU: Timer-Option --- */
   .timer-option {
     max-width: 420px;
     margin: 0 auto 20px;
@@ -288,11 +302,13 @@
   .modal-backdrop.open { display:flex; }
   .modal-card {
     background:var(--surface); border:1px solid var(--border);
-    border-radius:10px; max-width:440px; width:100%; padding:18px;
+    border-radius:10px; max-width:460px; width:100%; padding:18px;
     box-shadow:0 12px 30px rgba(15,23,42,0.2);
   }
   .modal-card h3 { margin:0 0 6px; font-size:1rem; }
   .modal-card p { margin:0 0 12px; font-size:0.84rem; color:var(--muted); }
+  .modal-field { margin-bottom:10px; }
+  .modal-field label { display:block; font-size:0.76rem; font-weight:700; margin-bottom:4px; color:var(--text); }
   .modal-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
   .modal-error { color:#dc2626; font-size:0.8rem; font-weight:600; margin-top:6px; min-height:1.2em; }
   .hash-helper { margin-top:14px; padding-top:10px; border-top:1px dashed var(--border); font-size:0.76rem; color:var(--muted); }
@@ -309,7 +325,7 @@
 <header>
   <div>
     <h1>LF5 Code-Challenge – OOP mit Datenbankanbindung</h1>
-    <p>Baue Klassen, Konstruktoren und Methoden aus atomaren Tokens – Drag & Drop oder Klick.</p>
+    <p>Baue Klassen, Konstruktoren und Methoden aus atomaren Tokens – Drag &amp; Drop oder Klick.</p>
   </div>
   <div class="hud-bar">
     <div id="timerBox" class="hud-box">
@@ -324,9 +340,13 @@
       <span class="hud-label">Fortschritt</span>
       <span id="progressDisplay" class="hud-value">0 / 14</span>
     </div>
-    <label class="file-label" for="jsonUploadInput">JSON hochladen</label>
+    <button id="openApiKeyBtn" type="button">
+      <span id="apiKeyDot" class="api-badge-dot"></span>
+      🔑 KI-Key
+    </button>
+    <button id="jsonUploadBtn" type="button">🔒 JSON hochladen</button>
     <input id="jsonUploadInput" type="file" accept=".json,application/json" />
-    <button id="toggleJsonBtn" type="button">JSON-Vorlage</button>
+    <button id="toggleJsonBtn" type="button">🔒 JSON-Vorlage</button>
   </div>
 </header>
 
@@ -366,7 +386,6 @@
       </div>
     </div>
 
-    <!-- NEU: Timer optional + freie Zeitwahl -->
     <div class="timer-option">
       <label class="timer-toggle" id="timerToggle">
         <input type="checkbox" id="timerCheckbox" checked />
@@ -418,9 +437,11 @@
       </div>
       <div id="hintBox" class="hint-box"></div>
       <div id="feedbackBanner" class="feedback"></div>
+      <div id="aiFeedbackBox" class="ai-feedback-box"></div>
       <div class="actions">
         <button id="showHintBtn" type="button">💡 Tipp (-3 Pkt.)</button>
         <button id="checkBtn" class="primary" type="button">Antwort prüfen ✓</button>
+        <button id="aiCheckBtn" class="ai-btn" type="button" style="display:none;">🤖 KI-Korrektur</button>
         <button id="resetBtn" type="button">Zurücksetzen</button>
         <button id="abortQuizBtn" type="button">Quiz vorzeitig beenden</button>
       </div>
@@ -448,6 +469,7 @@
           <tbody id="lernpauseTableBody"></tbody>
         </table>
         <div class="lernpause-actions">
+          <button id="lernpauseAiBtn" class="ai-btn" type="button" style="display:none;">🤖 Fehler von KI erklären lassen</button>
           <button id="lernpauseContinueBtn" class="primary" type="button">Weiter zur gleichen Aufgabe →</button>
         </div>
       </div>
@@ -473,10 +495,39 @@
 
 </main>
 
+<!-- MODAL: API-KEY FÜR SCHÜLER -->
+<div id="apiKeyModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h3>🔑 KI-API-Key hinterlegen</h3>
+    <p>
+      Hinterlege deinen eigenen API-Key (z. B. Groq oder OpenAI), damit die KI deine Lösung prüft und dir erklärt, was noch fehlt.
+      Der Key bleibt nur für diese Browser-Sitzung gespeichert.
+    </p>
+    <div class="modal-field">
+      <label for="apiProviderSelect">Anbieter / Endpunkt</label>
+      <select id="apiProviderSelect" style="width:100%;">
+        <option value="groq">Groq (api.groq.com – llama-3.3-70b-versatile)</option>
+        <option value="openai">OpenAI (api.openai.com – gpt-4o-mini)</option>
+      </select>
+    </div>
+    <div class="modal-field">
+      <label for="studentApiKeyInput">API-Key</label>
+      <input id="studentApiKeyInput" type="password" placeholder="gsk_... oder sk-..." style="width:100%;" />
+    </div>
+    <div id="apiKeyModalMsg" class="modal-error"></div>
+    <div class="modal-row">
+      <button id="saveApiKeyBtn" class="primary" type="button">Speichern</button>
+      <button id="clearApiKeyBtn" type="button">Key entfernen</button>
+      <button id="closeApiKeyBtn" type="button">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: LEHRKRAFT / JSON PASSWORT (SHA-256) -->
 <div id="teacherModal" class="modal-backdrop" role="dialog" aria-modal="true">
   <div class="modal-card">
-    <h3>Lehrkraft-Bestätigung (SHA-256)</h3>
-    <p>Passwort eingeben, um das Ergebnis offiziell zu verifizieren:</p>
+    <h3 id="teacherModalTitle">Lehrkraft-Bestätigung (SHA-256)</h3>
+    <p id="teacherModalDesc">Passwort eingeben, um das Ergebnis offiziell zu verifizieren:</p>
     <input id="teacherPwdInput" type="password" placeholder="Passwort..." style="width:100%;" />
     <div id="teacherModalMsg" class="modal-error"></div>
     <div class="modal-row">
@@ -586,7 +637,7 @@ const DEFAULT_QUIZ_DATA = {
 };
 
 // =========================================================================
-// 4. NORMALISIERUNG (Option B)
+// 4. NORMALISIERUNG
 // =========================================================================
 const TYPE_ALIAS = {
   "String": "string",
@@ -613,11 +664,10 @@ function normalizeSequence(tokens) {
 }
 
 // =========================================================================
-// 5. ZUSTAND
+// 5. ZUSTAND & KI-KEY VERWALTUNG
 // =========================================================================
 let quizData = JSON.parse(JSON.stringify(DEFAULT_QUIZ_DATA));
 let lernpauseEnabled = false;
-// NEU: Timer optional + freie Zeitwahl
 let timerEnabled = true;
 let timerMinutes = 10;
 let gameState = "start";
@@ -633,6 +683,20 @@ let totalSeconds = 600;
 let remainingSeconds = 600;
 let timerInterval = null;
 
+// KI-Konfiguration (in sessionStorage für die aktuelle Browser-Sitzung)
+let studentApiKey = sessionStorage.getItem("lf5_student_api_key") || "";
+let studentApiProvider = sessionStorage.getItem("lf5_student_api_provider") || "groq";
+
+function syncApiKeyUI() {
+  const hasKey = studentApiKey.trim().length > 0;
+  const dot = document.getElementById("apiKeyDot");
+  if (dot) dot.classList.toggle("active", hasKey);
+  const aiCheckBtn = document.getElementById("aiCheckBtn");
+  if (aiCheckBtn) aiCheckBtn.style.display = hasKey ? "inline-flex" : "none";
+  const lpAiBtn = document.getElementById("lernpauseAiBtn");
+  if (lpAiBtn) lpAiBtn.style.display = hasKey ? "inline-flex" : "none";
+}
+
 function getTotalTasksCount() {
   return quizData.stages.reduce((acc, st) => acc + st.tasks.length, 0);
 }
@@ -646,7 +710,6 @@ function formatTime(sec) {
 // =========================================================================
 function updateHUD() {
   const totalTasks = getTotalTasksCount();
-  // NEU: "∞" anzeigen, wenn Timer aus ist
   if (timerEnabled) {
     document.getElementById("timerDisplay").textContent = formatTime(remainingSeconds);
   } else {
@@ -658,7 +721,6 @@ function updateHUD() {
   document.getElementById("globalProgressFill").style.width = `${pct}%`;
   const timerBox = document.getElementById("timerBox");
   timerBox.classList.remove("timer-warn","timer-danger");
-  // NEU: Warnungen nur bei aktivem Timer
   if (gameState === "playing" && timerEnabled) {
     if (remainingSeconds <= 30) timerBox.classList.add("timer-danger");
     else if (remainingSeconds <= 60) timerBox.classList.add("timer-warn");
@@ -831,6 +893,8 @@ function renderCurrentQuestion() {
 
   document.getElementById("feedbackBanner").className = "feedback";
   document.getElementById("feedbackBanner").textContent = "";
+  document.getElementById("aiFeedbackBox").style.display = "none";
+  document.getElementById("aiFeedbackBox").textContent = "";
   document.getElementById("hintBox").style.display = "none";
   document.getElementById("hintBox").textContent = "";
   document.getElementById("showHintBtn").disabled = false;
@@ -841,10 +905,11 @@ function renderCurrentQuestion() {
   renderMatrix();
   renderPool();
   updateHUD();
+  syncApiKeyUI();
 }
 
 // =========================================================================
-// 10. PRÜFEN
+// 10. PRÜFEN (LOKAL + KI-KORREKTUR)
 // =========================================================================
 function check() {
   if (gameState !== "playing") return;
@@ -941,6 +1006,82 @@ function check() {
   }
 }
 
+async function runAiReview() {
+  if (gameState !== "playing") return;
+  const aiBox = document.getElementById("aiFeedbackBox");
+  const aiBtn = document.getElementById("aiCheckBtn");
+  const lpAiBtn = document.getElementById("lernpauseAiBtn");
+
+  if (!studentApiKey.trim()) {
+    openApiKeyModal();
+    return;
+  }
+
+  const userTokens = matrixCells.filter(c => c.value).map(c => c.value);
+  if (userTokens.length === 0) {
+    aiBox.style.display = "block";
+    aiBox.textContent = "Bitte platziere zuerst Tokens in der Matrix, bevor du die KI-Korrektur startest.";
+    return;
+  }
+
+  const stage = quizData.stages[currentStageIdx];
+  const task = stage.tasks[currentTaskIdx];
+  const plainInstruction = document.getElementById("taskInstruction").innerText;
+  const userCode = userTokens.map(t => t === "↵" ? "\n" : t).join(" ").replace(/ \n /g, "\n");
+  const expectedCode = task.solution.map(t => t === "↵" ? "\n" : t).join(" ").replace(/ \n /g, "\n");
+
+  const endpoint = studentApiProvider === "openai"
+    ? "https://api.openai.com/v1/chat/completions"
+    : "https://api.groq.com/openai/v1/chat/completions";
+  const model = studentApiProvider === "openai"
+    ? "gpt-4o-mini"
+    : "llama-3.3-70b-versatile";
+
+  aiBtn.disabled = true;
+  if (lpAiBtn) lpAiBtn.disabled = true;
+  aiBox.style.display = "block";
+  aiBox.textContent = "🤖 KI analysiert deine Lösung...";
+
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${studentApiKey.trim()}`
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.2,
+        max_tokens: 450,
+        messages: [
+          {
+            role: "system",
+            content: "Du bist ein hilfsbereiter C#-Informatiklehrer für Auszubildende (Lernfeld 5 – OOP mit SQLite/Dapper). Bewerte den Schüler-Code anhand der Aufgabenstellung und der Referenzlösung kurz, konkret und freundlich auf Deutsch. Wenn der Code fachlich äquivalent ist (z. B. nur andere Parameterreihenfolge oder kleine Schreibvariante), lobe das. Wenn Fehler vorliegen, erkläre in 2–4 kurzen Stichpunkten, was konkret fehlt oder vertauscht ist, ohne die komplette Musterlösung einfach abzudrucken."
+          },
+          {
+            role: "user",
+            content: `Aufgabenstellung:\n${plainInstruction}\n\nReferenzlösung:\n${expectedCode}\n\nLösung des Schülers:\n${userCode}`
+          }
+        ]
+      })
+    });
+
+    if (!response.ok) {
+      const errText = await response.text();
+      throw new Error(`HTTP ${response.status}: ${errText.slice(0, 180)}`);
+    }
+
+    const data = await response.json();
+    const reply = data.choices?.[0]?.message?.content?.trim() || "Keine Antwort von der KI erhalten.";
+    aiBox.innerHTML = `<strong>🤖 KI-Feedback:</strong>\n${escapeHtml(reply)}`;
+  } catch (err) {
+    aiBox.innerHTML = `<strong>⚠️ Fehler bei der KI-Abfrage:</strong>\n${escapeHtml(err.message)}\nPrüfe deinen API-Key unter „🔑 KI-Key“.`;
+  } finally {
+    aiBtn.disabled = false;
+    if (lpAiBtn) lpAiBtn.disabled = false;
+  }
+}
+
 function escapeHtml(s) {
   return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 }
@@ -955,6 +1096,7 @@ function resetCurrent() {
   renderPool();
   document.getElementById("feedbackBanner").className = "feedback";
   document.getElementById("feedbackBanner").textContent = "";
+  document.getElementById("aiFeedbackBox").style.display = "none";
   document.getElementById("lernpausePanelWrap").style.display = "none";
 }
 
@@ -1001,7 +1143,6 @@ function startQuiz() {
   solvedTotal = 0;
   attemptsTotal = 0;
 
-  // NEU: Timer optional
   if (timerEnabled) {
     timerMinutes = Math.max(1, Math.min(60, parseInt(timerMinutesInput.value, 10) || 10));
     totalSeconds = timerMinutes * 60;
@@ -1034,14 +1175,12 @@ function endQuiz(timeExpired) {
   document.getElementById("endScreen").style.display = "block";
 
   const totalTasks = getTotalTasksCount();
-  // NEU: Ohne Timer keine Zeit berechnen
   const timeUsed = timerEnabled ? (totalSeconds - Math.max(0, remainingSeconds)) : 0;
   const accuracy = attemptsTotal > 0 ? Math.round((solvedTotal/attemptsTotal)*100) : 0;
 
   document.getElementById("endTitle").textContent = timeExpired
     ? "⏰ Die Zeit ist abgelaufen!"
     : (solvedTotal === totalTasks ? "🏆 Alle Stufen gemeistert!" : "Quiz beendet");
-  // NEU: Modus-Anzeige abhängig von Timer
   document.getElementById("endSubtitle").textContent = timeExpired
     ? "Die Zeit ist abgelaufen – dein Spielstand wurde ausgewertet."
     : `Modus: ${timerEnabled ? `${timerMinutes} Minuten` : "Ohne Timer"}${lernpauseEnabled ? " · Lernpause aktiv" : ""} · ${quizData.title}`;
@@ -1058,10 +1197,8 @@ function endQuiz(timeExpired) {
 }
 
 // =========================================================================
-// 13. EVENTS
+// 13. EVENTS & PASSWORT-MODALS
 // =========================================================================
-
-// NEU: Timer-Toggle + Minuten-Eingabe
 const timerCheckbox = document.getElementById("timerCheckbox");
 const timerMinutesWrap = document.getElementById("timerMinutesWrap");
 const timerMinutesInput = document.getElementById("timerMinutesInput");
@@ -1090,6 +1227,8 @@ lpToggle.addEventListener("click", () => {
 
 document.getElementById("startQuizBtn").addEventListener("click", startQuiz);
 document.getElementById("checkBtn").addEventListener("click", check);
+document.getElementById("aiCheckBtn").addEventListener("click", runAiReview);
+document.getElementById("lernpauseAiBtn").addEventListener("click", runAiReview);
 document.getElementById("resetBtn").addEventListener("click", resetCurrent);
 document.getElementById("transformBtn").addEventListener("click", transformToMatrix);
 document.getElementById("lernpauseContinueBtn").addEventListener("click", () => {
@@ -1112,7 +1251,6 @@ document.getElementById("restartBtn").addEventListener("click", () => {
   score = 0;
   solvedTotal = 0;
   attemptsTotal = 0;
-  // NEU: Restzeit abhängig von Timer
   if (timerEnabled) {
     remainingSeconds = timerMinutes * 60;
   } else {
@@ -1124,13 +1262,76 @@ document.getElementById("restartBtn").addEventListener("click", () => {
   updateHUD();
 });
 
-// JSON Drawer
+// API-Key Modal
+const apiKeyModal = document.getElementById("apiKeyModal");
+function openApiKeyModal() {
+  document.getElementById("apiProviderSelect").value = studentApiProvider;
+  document.getElementById("studentApiKeyInput").value = studentApiKey;
+  document.getElementById("apiKeyModalMsg").textContent = "";
+  apiKeyModal.classList.add("open");
+}
+document.getElementById("openApiKeyBtn").addEventListener("click", openApiKeyModal);
+document.getElementById("closeApiKeyBtn").addEventListener("click", () => apiKeyModal.classList.remove("open"));
+document.getElementById("saveApiKeyBtn").addEventListener("click", () => {
+  const key = document.getElementById("studentApiKeyInput").value.trim();
+  const provider = document.getElementById("apiProviderSelect").value;
+  if (!key) {
+    document.getElementById("apiKeyModalMsg").textContent = "Bitte gib einen gültigen API-Key ein.";
+    return;
+  }
+  studentApiKey = key;
+  studentApiProvider = provider;
+  sessionStorage.setItem("lf5_student_api_key", studentApiKey);
+  sessionStorage.setItem("lf5_student_api_provider", studentApiProvider);
+  syncApiKeyUI();
+  apiKeyModal.classList.remove("open");
+});
+document.getElementById("clearApiKeyBtn").addEventListener("click", () => {
+  studentApiKey = "";
+  sessionStorage.removeItem("lf5_student_api_key");
+  document.getElementById("studentApiKeyInput").value = "";
+  syncApiKeyUI();
+  apiKeyModal.classList.remove("open");
+});
+
+// Passwortgeschützte Aktionen (SHA-256)
+const tModal = document.getElementById("teacherModal");
+let pendingProtectedAction = "verify"; // "verify" | "json_template" | "json_upload"
+
+function openPasswordGate(action, title, desc) {
+  pendingProtectedAction = action;
+  document.getElementById("teacherModalTitle").textContent = title;
+  document.getElementById("teacherModalDesc").textContent = desc;
+  document.getElementById("teacherPwdInput").value = "";
+  document.getElementById("teacherModalMsg").textContent = "";
+  tModal.classList.add("open");
+  setTimeout(() => document.getElementById("teacherPwdInput").focus(), 30);
+}
+
+// JSON-Vorlage (Passwort beim Öffnen erforderlich)
 document.getElementById("toggleJsonBtn").addEventListener("click", () => {
   const drawer = document.getElementById("jsonDrawer");
-  const open = drawer.style.display === "none";
-  drawer.style.display = open ? "block" : "none";
-  if (open) document.getElementById("jsonEditor").value = JSON.stringify(quizData, null, 2);
+  const isHidden = drawer.style.display === "none";
+  if (!isHidden) {
+    drawer.style.display = "none";
+    return;
+  }
+  openPasswordGate(
+    "json_template",
+    "JSON-Vorlage entsperren (SHA-256)",
+    "Bitte Passwort eingeben, um die JSON-Vorlage anzuzeigen und zu bearbeiten:"
+  );
 });
+
+// JSON hochladen (Passwort erforderlich, bevor Dateiauswahl geöffnet wird)
+document.getElementById("jsonUploadBtn").addEventListener("click", () => {
+  openPasswordGate(
+    "json_upload",
+    "JSON-Upload entsperren (SHA-256)",
+    "Bitte Passwort eingeben, um eine eigene JSON-Aufgabendatei hochzuladen:"
+  );
+});
+
 document.getElementById("applyJsonBtn").addEventListener("click", () => {
   const err = document.getElementById("jsonErrorMsg");
   err.textContent = "";
@@ -1146,6 +1347,7 @@ document.getElementById("applyJsonBtn").addEventListener("click", () => {
     err.textContent = "JSON-Fehler: " + e.message;
   }
 });
+
 document.getElementById("downloadJsonBtn").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(quizData, null, 2)], { type: "application/json;charset=utf-8" });
   const url = URL.createObjectURL(blob);
@@ -1154,6 +1356,7 @@ document.getElementById("downloadJsonBtn").addEventListener("click", () => {
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   URL.revokeObjectURL(url);
 });
+
 document.getElementById("jsonUploadInput").addEventListener("change", async (e) => {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
@@ -1171,28 +1374,46 @@ document.getElementById("jsonUploadInput").addEventListener("change", async (e) 
   e.target.value = "";
 });
 
-// SHA-256 Modal
-const tModal = document.getElementById("teacherModal");
+// Lehrkraft-Bestätigung am Ende
 document.getElementById("verifyTeacherBtn").addEventListener("click", () => {
-  document.getElementById("teacherPwdInput").value = "";
-  document.getElementById("teacherModalMsg").textContent = "";
-  tModal.classList.add("open");
+  openPasswordGate(
+    "verify",
+    "Lehrkraft-Bestätigung (SHA-256)",
+    "Passwort eingeben, um das Ergebnis offiziell zu verifizieren:"
+  );
 });
+
 document.getElementById("closeTeacherBtn").addEventListener("click", () => tModal.classList.remove("open"));
-document.getElementById("confirmTeacherBtn").addEventListener("click", async () => {
+
+async function handlePasswordConfirm() {
   const pwd = document.getElementById("teacherPwdInput").value;
   const hash = await sha256Hex(pwd);
   const msg = document.getElementById("teacherModalMsg");
-  if (hash === UNLOCK_CODE_SHA256) {
-    tModal.classList.remove("open");
+  if (hash !== UNLOCK_CODE_SHA256) {
+    msg.textContent = "Falsches Passwort.";
+    return;
+  }
+  tModal.classList.remove("open");
+
+  if (pendingProtectedAction === "json_template") {
+    const drawer = document.getElementById("jsonDrawer");
+    drawer.style.display = "block";
+    document.getElementById("jsonEditor").value = JSON.stringify(quizData, null, 2);
+  } else if (pendingProtectedAction === "json_upload") {
+    document.getElementById("jsonUploadInput").click();
+  } else {
     document.getElementById("endDetailsBox").innerHTML += `
       <div style="margin-top:8px;padding:8px 12px;background:#dcfce7;border:1px solid #16a34a;border-radius:7px;color:#166534;font-weight:700;">
         ✓ Ergebnis offiziell durch Lehrkraft bestätigt (${score} Punkte · ${solvedTotal}/${getTotalTasksCount()} Aufgaben).
       </div>`;
-  } else {
-    msg.textContent = "Falsches Passwort.";
   }
+}
+
+document.getElementById("confirmTeacherBtn").addEventListener("click", handlePasswordConfirm);
+document.getElementById("teacherPwdInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") handlePasswordConfirm();
 });
+
 document.getElementById("generateHashBtn").addEventListener("click", async () => {
   const raw = document.getElementById("newPwdHashInput").value.trim();
   if (!raw) return;
@@ -1202,6 +1423,7 @@ document.getElementById("generateHashBtn").addEventListener("click", async () =>
   out.textContent = `const UNLOCK_CODE_SHA256 = "${hash}";`;
 });
 
+syncApiKeyUI();
 updateHUD();
 </script>
 </body>
