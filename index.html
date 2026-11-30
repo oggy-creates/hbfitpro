@@ -1065,7 +1065,7 @@ async function runAiReview() {
         messages: [
           {
             role: "system",
-            content: "Du bist ein hilfsbereiter C#-Informatiklehrer für Auszubildende (Lernfeld 5 – OOP mit SQLite/Dapper). Bewerte den Schüler-Code anhand der Aufgabenstellung und der Referenzlösung. Fachlich äquivalenter Code (andere Parameterreihenfolge, kleine Schreibvarianten) gilt als richtig. Antworte IMMER in genau diesem Format:\n\nPROZENT: <ganze Zahl 0-100>\n<kurzes, freundliches Feedback auf Deutsch in 2–4 Stichpunkten, ohne die komplette Musterlösung abzudrucken>\n\nDie erste Zeile muss exakt 'PROZENT: ' gefolgt von der Zahl sein, ohne weiteren Text."
+            content: "Du bist ein hilfsbereiter C#-Informatiklehrer für Auszubildende (Lernfeld 5 – OOP mit SQLite/Dapper). Bewerte den Schüler-Code anhand der Aufgabenstellung und der Referenzlösung. Fachlich äquivalenter Code (andere Parameterreihenfolge, kleine Schreibvarianten) gilt als richtig. Vergib ausdrücklich angemessene Teilpunkte: Prüfe die einzelnen geforderten Bestandteile getrennt (z. B. Klassendeklaration, vorhandene Felder/Methoden, Namen, Datentypen, Sichtbarkeit und Logik) und leite den Prozentwert daraus ab. Jeder korrekt umgesetzte Bestandteil muss Punkte beitragen, auch wenn andere Bestandteile falsch sind. 0 % ist nur angemessen, wenn kein relevanter Bestandteil der Aufgabe korrekt umgesetzt wurde; 100 % nur, wenn die Lösung vollständig oder fachlich gleichwertig ist. Ziehe keine Punkte für Dinge ab, die nicht verlangt wurden. Nenne im Feedback konkret, was richtig und was falsch ist, und widersprich dem Prozentwert nicht. Antworte IMMER in genau diesem Format:\n\nPROZENT: <ganze Zahl 0-100>\n<kurzes, freundliches Feedback auf Deutsch in 2–4 Stichpunkten, ohne die komplette Musterlösung abzudrucken>\n\nDie erste Zeile muss exakt 'PROZENT: ' gefolgt von der Zahl sein, ohne weiteren Text."
           },
           {
             role: "user",
@@ -1091,7 +1091,7 @@ async function runAiReview() {
     let pointsInfo = "";
     if (percent !== null) {
       const maxPts = stage.pointsPerTask - (hintUsedForCurrent ? 3 : 0);
-      const earned = Math.round(maxPts * percent / 100);
+      const earned = percent > 0 ? Math.max(1, Math.round(maxPts * percent / 100)) : 0;
       pointsInfo = `\n\n<strong>Bewertung: ${percent} % → ${earned} von ${maxPts} Punkten</strong>`;
 
       if (!aiAwardedForCurrent) {
@@ -1102,7 +1102,9 @@ async function runAiReview() {
         updateHUD();
         pointsInfo += percent >= 100
           ? "\n✓ Aufgabe vollständig gelöst."
-          : "\nTeilpunkte wurden gutgeschrieben. Du kannst jetzt zur nächsten Aufgabe.";
+          : percent > 0
+            ? "\nTeilpunkte wurden gutgeschrieben. Du kannst jetzt zur nächsten Aufgabe."
+            : "\nFür diese Bewertung wurden keine Punkte gutgeschrieben. Du kannst die Aufgabe trotzdem fortsetzen.";
         showNextTaskButton();
       } else {
         pointsInfo += "\n(Für diese Aufgabe wurden bereits Punkte vergeben.)";
