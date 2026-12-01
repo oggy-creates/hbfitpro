@@ -234,6 +234,21 @@
   .input-mode-option:has(input:checked) { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
   .input-mode-option input { margin:0; accent-color:var(--accent); }
   .ai-settings { display:none; }
+  .context-tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .context-tab { border-radius:5px; padding:5px 9px; font-size:0.76rem; }
+  .context-tab[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .context-label { margin:8px 0 4px; font-size:0.7rem; font-weight:700; color:var(--muted); }
+  .context-code-view {
+    margin:0; padding:10px 12px; min-height:40px; max-height:320px; overflow:auto;
+    background:var(--surface-alt); border:1px solid var(--border); border-radius:8px;
+    font:0.82rem/1.5 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere;
+  }
+  .context-prev-part { color:var(--muted); }
+  .context-live-part {
+    color:#1e3a8a; background:#eff6ff; border-left:3px solid #2563eb;
+    padding:2px 6px; border-radius:0 4px 4px 0; font-weight:600;
+    -webkit-box-decoration-break:clone; box-decoration-break:clone;
+  }
 
   .timer-option {
     max-width: 420px;
@@ -323,13 +338,6 @@
   .modal-field label { display:block; font-size:0.76rem; font-weight:700; margin-bottom:4px; color:var(--text); }
   .modal-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
   .modal-error { color:#dc2626; font-size:0.8rem; font-weight:600; margin-top:6px; min-height:1.2em; }
-  .hash-helper { margin-top:14px; padding-top:10px; border-top:1px dashed var(--border); font-size:0.76rem; color:var(--muted); }
-  .hash-helper summary { cursor:pointer; font-weight:600; color:var(--text); }
-  .hash-output {
-    font-family:var(--mono); font-size:0.7rem; background:var(--surface-alt);
-    border:1px solid var(--border); border-radius:6px; padding:6px 8px;
-    margin-top:6px; word-break:break-all; user-select:all;
-  }
 </style>
 </head>
 <body>
@@ -350,13 +358,13 @@
     </div>
     <div class="hud-box">
       <span class="hud-label">Fortschritt</span>
-      <span id="progressDisplay" class="hud-value">0 / 14</span>
+      <span id="progressDisplay" class="hud-value">0 / 15</span>
     </div>
     <button id="openAssessmentSettingsBtn" type="button">
       <span id="apiKeyDot" class="api-badge-dot"></span>
       Bewertungsmodus
     </button>
-    <button id="jsonUploadBtn" type="button">🔒 JSON hochladen</button>
+    <button id="jsonUploadBtn" type="button">JSON hochladen</button>
     <input id="jsonUploadInput" type="file" accept=".json,application/json" />
     <button id="toggleJsonBtn" type="button">🔒 JSON-Vorlage</button>
   </div>
@@ -388,6 +396,15 @@
       <div class="input-mode-options">
         <label class="input-mode-option"><input type="radio" name="inputMode" value="blocks" checked /> Mit Bausteinen</label>
         <label class="input-mode-option"><input type="radio" name="inputMode" value="text" /> Ohne Bausteine</label>
+      </div>
+    </fieldset>
+
+    <fieldset class="input-mode-picker" id="contextModePicker">
+      <legend>Kontext-Modus</legend>
+      <div class="input-mode-options">
+        <label class="input-mode-option"><input type="radio" name="contextMode" value="solution" checked /> Mit Musterlösung</label>
+        <label class="input-mode-option"><input type="radio" name="contextMode" value="own" /> Eigener Kontext</label>
+        <label class="input-mode-option"><input type="radio" name="contextMode" value="none" /> Ohne Kontext</label>
       </div>
     </fieldset>
 
@@ -444,6 +461,20 @@
 
     <div class="task-instruction" id="taskInstruction"></div>
 
+    <div class="panel" id="contextStandPanel" style="display:none;">
+      <h2 class="panel-title">
+        <span id="contextPanelHeading">Aktueller Stand</span>
+        <button id="contextCollapseBtn" type="button" aria-expanded="true">Ausblenden</button>
+      </h2>
+      <div id="contextPanelContent">
+        <div id="contextFileTabs" class="context-tabs" role="tablist" aria-label="Projektdateien"></div>
+        <div id="contextBaselineWrap">
+          <div class="context-label">Bisheriger Stand</div>
+          <div class="context-code-view"><span id="contextHeaderLine"></span><span id="contextPrevLine" class="context-prev-part"></span><span id="contextLiveLine" class="context-live-part"></span><span id="contextFooterLine"></span></div>
+        </div>
+      </div>
+    </div>
+
     <div class="panel" id="solutionPanel">
       <h2 class="panel-title" id="solutionPanelTitle">Deine Lösung</h2>
       <div class="matrix-wrap" id="matrixWrap">
@@ -490,7 +521,7 @@
     <p id="endSubtitle" style="margin:0; color:var(--muted); font-size:0.9rem;"></p>
     <div class="summary-grid">
       <div class="stat-card"><div id="statScore" class="stat-num">0</div><div class="stat-lbl">Gesamtpunkte</div></div>
-      <div class="stat-card"><div id="statSolved" class="stat-num">0 / 14</div><div class="stat-lbl">Gelöste Aufgaben</div></div>
+      <div class="stat-card"><div id="statSolved" class="stat-num">0 / 15</div><div class="stat-lbl">Gelöste Aufgaben</div></div>
       <div class="stat-card"><div id="statTimeUsed" class="stat-num">00:00</div><div class="stat-lbl">Benötigte Zeit</div></div>
       <div class="stat-card"><div id="statAccuracy" class="stat-num">100 %</div><div class="stat-lbl">Trefferquote</div></div>
     </div>
@@ -559,23 +590,14 @@
       <button id="confirmTeacherBtn" class="primary" type="button">Bestätigen</button>
       <button id="closeTeacherBtn" type="button">Schließen</button>
     </div>
-    <details class="hash-helper">
-      <summary>Eigenen SHA-256-Hash erzeugen</summary>
-      <p style="margin:6px 0;">Neues Passwort eingeben:</p>
-      <div style="display:flex; gap:6px;">
-        <input id="newPwdHashInput" type="text" placeholder="Neues Passwort..." style="flex:1;" />
-        <button id="generateHashBtn" type="button">Hash berechnen</button>
-      </div>
-      <div id="generatedHashOutput" class="hash-output" style="display:none;"></div>
-    </details>
   </div>
 </div>
 
 <script>
 // =========================================================================
-// 1. SHA-256 (Passwort: "ninjago")
+// 1. SHA-256 (Passwort: "genz")
 // =========================================================================
-const UNLOCK_CODE_SHA256 = "5ef464087b129fdf24394ac02c7eb8f3e9e6e8b67b1e1183194a77cf8178ef70";
+const UNLOCK_CODE_SHA256 = "a541040b36e100c6da45f176fd5ab865cb08a4faab4f136f867c43a7722cc6c5";
 async function sha256Hex(plainText) {
   const data = new TextEncoder().encode(plainText);
   const buf = await crypto.subtle.digest("SHA-256", data);
@@ -617,15 +639,17 @@ const DEFAULT_QUIZ_DATA = {
         solution:["public","class","Fahrrad","↵","{","↵","public","int","KundeId",";","↵","public","string","Modell",";","↵","public","string","Rahmennummer",";","↵","}"] }
     ]},
     { id:2, name:"Konstruktor anlegen", color:"#6ee7b7", pointsPerTask:20, tasks:[
-      { instruction:`<strong>2.1 – Kunden-Konstruktor</strong><br>Die Klasse <code>Kunde</code> hat bereits die beiden Felder <code>name</code> und <code>telefon</code>. Damit ein Kunde direkt beim Erzeugen mit Namen und Telefonnummer angelegt werden kann, fehlt noch ein Konstruktor.<br>Lege einen öffentlichen Konstruktor an, der beide Werte entgegennimmt und in die Felder schreibt.`,
-        solution:["public","Kunde","(","string","name",",","string","telefon",")","↵","{","↵","this",".","name","=","name",";","↵","this",".","telefon","=","telefon",";","↵","}"] },
-      { instruction:`<strong>2.2 – Fahrrad-Konstruktor</strong><br>Die Klasse <code>Fahrrad</code> hat bereits die Felder <code>KundeId</code>, <code>Modell</code> und <code>Rahmennummer</code>. Damit ein Fahrrad direkt beim Erzeugen vollständig angelegt werden kann, fehlt noch ein Konstruktor.<br>Lege einen öffentlichen Konstruktor an, der alle drei Werte entgegennimmt und in die Felder schreibt.`,
+      { instruction:`<strong>2.1 – Kunden-Konstruktor</strong><br>Die Klasse <code>Kunde</code> hat bereits die öffentlichen Felder <code>Name</code> und <code>Telefon</code>. Ergänze einen öffentlichen Konstruktor mit den Parametern <code>name</code> und <code>telefon</code> und weise sie den Feldern <code>Name</code> und <code>Telefon</code> zu.`,
+        solution:["public","Kunde","(","string","name",",","string","telefon",")","↵","{","↵","this",".","Name","=","name",";","↵","this",".","Telefon","=","telefon",";","↵","}"] },
+      { instruction:`<strong>2.2 – Fahrrad-Konstruktor</strong><br>Die Klasse <code>Fahrrad</code> hat bereits die öffentlichen Felder <code>KundeId</code>, <code>Modell</code> und <code>Rahmennummer</code>. Ergänze einen öffentlichen Konstruktor mit den Parametern <code>kundeId</code>, <code>modell</code> und <code>rahmennummer</code> und weise sie den gleichnamigen Feldern zu.`,
         solution:["public","Fahrrad","(","int","kundeId",",","string","modell",",","string","rahmennummer",")","↵","{","↵","this",".","KundeId","=","kundeId",";","↵","this",".","Modell","=","modell",";","↵","this",".","Rahmennummer","=","rahmennummer",";","↵","}"] }
     ]},
-    { id:3, name:"Methode ohne Parameter", color:"#bae6fd", pointsPerTask:30, tasks:[
-      { instruction:`<strong>3.1 – Datum formatieren</strong><br>Wenn ein Auftrag angenommen wird, soll das Datum im Format <code>yyyy-MM-dd</code> in der Datenbank landen (z. B. <code>2025-03-14</code>). Damit du das Datum nicht an jeder Stelle neu formatieren musst, soll das Repository eine Hilfsmethode bekommen.<br>Lege in <code>WerkstattRepository</code> eine private Methode <code>HeutigesDatumFormatieren</code> an, die das heutige Datum holt und als formatierten Text zurückgibt.`,
+    { id:3, name:"Repository-Klasse und Hilfsmethoden", color:"#bae6fd", pointsPerTask:30, tasks:[
+      { instruction:`<strong>3.1 – WerkstattRepository-Klasse</strong><br>Die Anwendung braucht eine zentrale Klasse für Datenbankzugriffe. Lege die öffentliche Klasse <code>WerkstattRepository</code> an. Methoden und Felder kommen in den nächsten Aufgaben dazu.`,
+        solution:["public","class","WerkstattRepository","↵","{","↵","}"] },
+      { instruction:`<strong>3.2 – Datum formatieren</strong><br>Wenn ein Auftrag angenommen wird, soll das Datum im Format <code>yyyy-MM-dd</code> in der Datenbank landen (z. B. <code>2025-03-14</code>). Damit du das Datum nicht an jeder Stelle neu formatieren musst, soll das Repository eine Hilfsmethode bekommen.<br>Lege in <code>WerkstattRepository</code> eine private Methode <code>HeutigesDatumFormatieren</code> an, die das heutige Datum holt und als formatierten Text zurückgibt.`,
         solution:["private","string","HeutigesDatumFormatieren","(",")","↵","{","↵","DateTime","heutigesDatum","=","DateTime",".","Today",";","↵","return","heutigesDatum",".","ToString","(","\"yyyy-MM-dd\"",")",";","↵","}"] },
-      { instruction:`<strong>3.2 – Verbindung öffnen</strong><br>Jeder Datenbankzugriff braucht eine offene Verbindung. Damit du diesen Schritt nicht in jeder Methode wiederholen musst, soll das Repository eine zentrale Methode dafür bekommen.<br>Lege in <code>WerkstattRepository</code> eine private Methode <code>VerbindungOeffnen</code> an, die mit dem vorhandenen <code>ConnectionString</code> eine neue SQLite-Verbindung aufbaut, sie öffnet und zurückgibt.`,
+      { instruction:`<strong>3.3 – Verbindung öffnen</strong><br>Jeder Datenbankzugriff braucht eine offene Verbindung. Damit du diesen Schritt nicht in jeder Methode wiederholen musst, soll das Repository eine zentrale Methode dafür bekommen.<br>Lege in <code>WerkstattRepository</code> eine private Methode <code>VerbindungOeffnen</code> an, die mit dem vorhandenen <code>ConnectionString</code> eine neue SQLite-Verbindung aufbaut, sie öffnet und zurückgibt.`,
         solution:["private","SqliteConnection","VerbindungOeffnen","(",")","↵","{","↵","SqliteConnection","connection","=","new","SqliteConnection","(","ConnectionString",")",";","↵","connection",".","Open","(",")",";","↵","return","connection",";","↵","}"] }
     ]},
     { id:4, name:"Methode mit Parameter + Logik", color:"#fbcfe8", pointsPerTask:40, tasks:[
@@ -677,23 +701,49 @@ function normalizeToken(t) {
   let s = String(t).trim();
   if (s === "" || s === "↵") return null;
   if (s.startsWith('@"')) return s;
+  if (/^"(?:[^"\\]|\\.)*"$/.test(s) || /^'(?:[^'\\]|\\.)*'$/.test(s)) return s;
   s = s.replace(/\s+/g, " ");
   s = s.replace(/^this\./, "");
   s = s.replace(/^using\s+/, "");
   s = TYPE_ALIAS[s] || s;
-  return s;
+  return s.toLowerCase();
 }
 
 function normalizeSequence(tokens) {
-  return tokens.map(normalizeToken).filter(t => t !== null);
+  const normalized = tokens.map(normalizeToken).filter(t => t !== null);
+  const result = [];
+  for (let index = 0; index < normalized.length; index++) {
+    if (normalized[index] === "this" && normalized[index + 1] === ".") {
+      index++;
+      continue;
+    }
+    result.push(normalized[index]);
+  }
+  return result;
 }
 
 // =========================================================================
 // 5. ZUSTAND & BEWERTUNGSZUGANG
 // =========================================================================
 let quizData = JSON.parse(JSON.stringify(DEFAULT_QUIZ_DATA));
+const DEFAULT_TASK_FILES = [
+  "Kunde.cs", "Fahrrad.cs", "Kunde.cs", "Fahrrad.cs",
+  "WerkstattRepository.cs", "WerkstattRepository.cs", "WerkstattRepository.cs",
+  "WerkstattRepository.cs", "WerkstattRepository.cs", "WerkstattRepository.cs",
+  "WerkstattRepository.cs", "WerkstattRepository.cs", "WerkstattRepository.cs",
+  "WerkstattRepository.cs", "WerkstattRepository.cs"
+];
+let defaultTaskFileIndex = 0;
+quizData.stages.forEach(stage => stage.tasks.forEach(task => {
+  task.file = DEFAULT_TASK_FILES[defaultTaskFileIndex++] || "Projektkontext";
+}));
 let lernpauseEnabled = false;
 let inputMode = "blocks";
+let contextMode = "solution";
+let activeContextFile = "";
+let contextPanelCollapsed = false;
+let ownCodeHistory = {};
+let currentTaskCompletionCode = null;
 let gradingMode = sessionStorage.getItem("lf5_grading_mode") || "automatic";
 let timerEnabled = true;
 let timerMinutes = 10;
@@ -705,6 +755,7 @@ let solvedTotal = 0;
 let attemptsTotal = 0;
 let hintUsedForCurrent = false;
 let aiAwardedForCurrent = false; // pro Aufgabe nur einmal Punkte über die intelligente Bewertung
+let aiSolvedForCurrent = false;
 let matrixCells = [];
 let selectedToken = null;
 let totalSeconds = 600;
@@ -757,6 +808,227 @@ function syncCodeAreaFromMatrix() {
 function getTotalTasksCount() {
   return quizData.stages.reduce((acc, st) => acc + st.tasks.length, 0);
 }
+
+function getTaskFile(task) {
+  return typeof task.file === "string" && task.file.trim() ? task.file.trim() : "Projektkontext";
+}
+
+function tokensToCode(tokens) {
+  return (tokens || []).map(token => token === "↵" ? "\n" : String(token)).join(" ").replace(/ *\n */g, "\n");
+}
+
+function getCurrentAttemptCode() {
+  if (inputMode === "text") return document.getElementById("codeArea").value;
+  return tokensToCode(getCurrentUserTokens());
+}
+
+function getPreviousTasksForFile(file) {
+  const previous = [];
+  for (let stageIdx = 0; stageIdx < quizData.stages.length; stageIdx++) {
+    const stage = quizData.stages[stageIdx];
+    for (let taskIdx = 0; taskIdx < stage.tasks.length; taskIdx++) {
+      if (stageIdx === currentStageIdx && taskIdx === currentTaskIdx) return previous;
+      const task = stage.tasks[taskIdx];
+      if (getTaskFile(task) === file) previous.push({ stageIdx, taskIdx, task });
+    }
+  }
+  return previous;
+}
+
+function findClassClosingBrace(code) {
+  const classMatch = /\bclass\s+[A-Za-z_]\w*/.exec(code);
+  if (!classMatch) return -1;
+  const openingBrace = code.indexOf("{", classMatch.index + classMatch[0].length);
+  if (openingBrace < 0) return -1;
+
+  let depth = 0;
+  let state = "code";
+  let verbatimString = false;
+  for (let index = openingBrace; index < code.length; index++) {
+    const character = code[index];
+    const nextCharacter = code[index + 1];
+
+    if (state === "line-comment") {
+      if (character === "\n") state = "code";
+      continue;
+    }
+    if (state === "block-comment") {
+      if (character === "*" && nextCharacter === "/") {
+        state = "code";
+        index++;
+      }
+      continue;
+    }
+    if (state === "string") {
+      if (verbatimString && character === '"' && nextCharacter === '"') {
+        index++;
+        continue;
+      }
+      if (!verbatimString && character === "\\") {
+        index++;
+        continue;
+      }
+      if (character === '"') {
+        state = "code";
+        verbatimString = false;
+      }
+      continue;
+    }
+    if (state === "character") {
+      if (character === "\\") {
+        index++;
+        continue;
+      }
+      if (character === "'") state = "code";
+      continue;
+    }
+    if (character === "/" && nextCharacter === "/") {
+      state = "line-comment";
+      index++;
+      continue;
+    }
+    if (character === "/" && nextCharacter === "*") {
+      state = "block-comment";
+      index++;
+      continue;
+    }
+    if (character === '"') {
+      state = "string";
+      verbatimString = code[index - 1] === "@";
+      continue;
+    }
+    if (character === "'") {
+      state = "character";
+      continue;
+    }
+    if (character === "{") depth++;
+    else if (character === "}" && --depth === 0) return index;
+  }
+  return -1;
+}
+
+function getClassFrame(code) {
+  const classMatch = /\bclass\s+[A-Za-z_]\w*/.exec(code);
+  if (!classMatch) return null;
+  const openingBrace = code.indexOf("{", classMatch.index + classMatch[0].length);
+  const closingBrace = findClassClosingBrace(code);
+  if (openingBrace < 0 || closingBrace < openingBrace) return null;
+  return { classMatch, openingBrace, closingBrace };
+}
+
+function formatClassMember(additionCode, baselineCode) {
+  const frame = getClassFrame(baselineCode);
+  if (!frame) return additionCode;
+
+  const classLineStart = baselineCode.lastIndexOf("\n", frame.classMatch.index) + 1;
+  const classIndent = baselineCode.slice(classLineStart, frame.classMatch.index).match(/^[ \t]*/)[0];
+  const memberIndent = `${classIndent}    `;
+  const additionLines = additionCode.split(/\r?\n/);
+  const nonEmptyLines = additionLines.filter(line => line.trim());
+  const sharedIndent = nonEmptyLines.length
+    ? Math.min(...nonEmptyLines.map(line => line.match(/^[ \t]*/)[0].length))
+    : 0;
+  return additionLines.map(line =>
+    line.trim() ? `${memberIndent}${line.slice(sharedIndent)}` : ""
+  ).join("\n").replace(/\n+$/, "");
+}
+
+function mergeCodeIntoContext(baselineCode, additionCode) {
+  if (!additionCode) return baselineCode;
+  if (!baselineCode) return additionCode;
+
+  const frame = getClassFrame(baselineCode);
+  if (!frame) return `${baselineCode.trimEnd()}\n${additionCode}`;
+
+  const beforeClosingBrace = baselineCode.slice(0, frame.closingBrace).trimEnd();
+  const indentedAddition = formatClassMember(additionCode, baselineCode);
+  return `${beforeClosingBrace}\n${indentedAddition}\n${baselineCode.slice(frame.closingBrace)}`;
+}
+
+function renderContextCode(baselineCode, currentCode) {
+  const frame = getClassFrame(baselineCode);
+  const header = frame ? baselineCode.slice(0, frame.openingBrace + 1) : "";
+  const previous = frame
+    ? baselineCode.slice(frame.openingBrace + 1, frame.closingBrace).replace(/\s+$/, "")
+    : baselineCode;
+  const live = currentCode
+    ? frame
+      ? `\n${formatClassMember(currentCode, baselineCode)}`
+      : `${previous ? "\n" : ""}${currentCode}`
+    : "";
+  const footer = frame ? `\n${baselineCode.slice(frame.closingBrace)}` : "";
+
+  document.getElementById("contextHeaderLine").textContent = header;
+  document.getElementById("contextPrevLine").textContent = previous;
+  document.getElementById("contextLiveLine").textContent = live;
+  document.getElementById("contextFooterLine").textContent = footer;
+}
+
+function getContextCode(file, task) {
+  if (contextMode === "solution" && file === getTaskFile(task) && typeof task.contextCode === "string" && task.contextCode.trim()) {
+    return task.contextCode;
+  }
+  const previous = getPreviousTasksForFile(file);
+  return previous.reduce((code, { stageIdx, taskIdx, task: previousTask }) => {
+    const addition = contextMode === "own"
+      ? ownCodeHistory[`${stageIdx}-${taskIdx}`] || ""
+      : tokensToCode(previousTask.solution);
+    return mergeCodeIntoContext(code, addition);
+  }, "");
+}
+
+function renderContextPanel() {
+  const panel = document.getElementById("contextStandPanel");
+  if (!panel) return;
+  if (contextMode === "none" || gameState !== "playing") {
+    panel.style.display = "none";
+    return;
+  }
+
+  const currentTask = quizData.stages[currentStageIdx].tasks[currentTaskIdx];
+  const currentFile = getTaskFile(currentTask);
+  const files = [...new Set(quizData.stages.flatMap(stage => stage.tasks.map(getTaskFile)))];
+  if (!files.includes(activeContextFile)) activeContextFile = currentFile;
+
+  const tabs = document.getElementById("contextFileTabs");
+  tabs.replaceChildren();
+  files.forEach(file => {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.className = "context-tab";
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-pressed", String(file === activeContextFile));
+    tab.textContent = file;
+    tab.addEventListener("click", () => {
+      activeContextFile = file;
+      renderContextPanel();
+    });
+    tabs.appendChild(tab);
+  });
+
+  document.getElementById("contextPanelHeading").textContent = `Aktueller Stand (${activeContextFile})`;
+  const baselineCode = getContextCode(activeContextFile, currentTask);
+  const isCurrentFile = activeContextFile === currentFile;
+  const currentCode = isCurrentFile ? getCurrentAttemptCode() : "";
+  renderContextCode(baselineCode, currentCode);
+  document.getElementById("contextPanelContent").style.display = contextPanelCollapsed ? "none" : "block";
+  const collapseButton = document.getElementById("contextCollapseBtn");
+  collapseButton.textContent = contextPanelCollapsed ? "Einblenden" : "Ausblenden";
+  collapseButton.setAttribute("aria-expanded", String(!contextPanelCollapsed));
+  panel.style.display = "block";
+}
+
+function focusCurrentContextFile() {
+  if (gameState !== "playing") return;
+  activeContextFile = getTaskFile(quizData.stages[currentStageIdx].tasks[currentTaskIdx]);
+  renderContextPanel();
+}
+
+function saveOwnCodeForCurrentTask() {
+  if (currentTaskCompletionCode === null) return;
+  ownCodeHistory[`${currentStageIdx}-${currentTaskIdx}`] = currentTaskCompletionCode;
+}
+
 function formatTime(sec) {
   const s = Math.max(0, sec);
   return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
@@ -876,6 +1148,7 @@ function renderMatrix() {
     }
 
     div.addEventListener("click", () => {
+      focusCurrentContextFile();
       if (selectedToken) {
         matrixCells[idx] = {
           value: selectedToken.value,
@@ -892,11 +1165,13 @@ function renderMatrix() {
         renderPool();
         syncCodeAreaFromMatrix();
       }
+      renderContextPanel();
     });
 
     div.addEventListener("dragover", (e) => e.preventDefault());
     div.addEventListener("drop", (e) => {
       e.preventDefault();
+      focusCurrentContextFile();
       try {
         const data = JSON.parse(e.dataTransfer.getData("text/plain"));
         matrixCells[idx] = {
@@ -907,10 +1182,12 @@ function renderMatrix() {
         renderMatrix();
         renderPool();
         syncCodeAreaFromMatrix();
+        renderContextPanel();
       } catch (err) {}
     });
 
     div.addEventListener("dblclick", () => {
+      focusCurrentContextFile();
       const v = prompt("Zellinhalt eingeben:", cell.value || "");
       if (v === null) return;
       if (v.trim()) {
@@ -921,6 +1198,7 @@ function renderMatrix() {
       renderMatrix();
       renderPool();
       syncCodeAreaFromMatrix();
+      renderContextPanel();
     });
 
     matrixEl.appendChild(div);
@@ -935,8 +1213,11 @@ function renderCurrentQuestion() {
   const task = stage.tasks[currentTaskIdx];
   hintUsedForCurrent = false;
   aiAwardedForCurrent = false;
+  aiSolvedForCurrent = false;
+  currentTaskCompletionCode = null;
   selectedToken = null;
   initMatrix();
+  activeContextFile = getTaskFile(task);
 
   document.getElementById("qStageBadge").textContent = `Stufe ${currentStageIdx+1} / ${quizData.stages.length}`;
   document.getElementById("qPointsBadge").textContent = `+${stage.pointsPerTask} Punkte`;
@@ -971,6 +1252,7 @@ function renderCurrentQuestion() {
 
   renderMatrix();
   renderPool();
+  renderContextPanel();
   updateHUD();
   syncApiKeyUI();
 }
@@ -1030,24 +1312,13 @@ function check() {
       return;
     }
     const earned = Math.max(1, stage.pointsPerTask - (hintUsedForCurrent ? 3 : 0));
+    currentTaskCompletionCode = getCurrentAttemptCode();
     score += earned;
     solvedTotal++;
     fb.className = "feedback ok";
-    fb.textContent = `✓ Richtig! +${earned} Punkte – Nächste Aufgabe wird geladen...`;
+    fb.textContent = `✓ Richtig! +${earned} Punkte. Klicke auf „Weiter zur nächsten Aufgabe“, wenn du bereit bist.`;
     updateHUD();
-    setTimeout(() => {
-      if (gameState !== "playing") return;
-      currentTaskIdx++;
-      if (currentTaskIdx >= stage.tasks.length) {
-        currentStageIdx++;
-        currentTaskIdx = 0;
-      }
-      if (currentStageIdx >= quizData.stages.length) {
-        endQuiz(false);
-      } else {
-        renderCurrentQuestion();
-      }
-    }, 1000);
+    showNextTaskButton();
   } else {
     if (lernpauseEnabled) {
       fb.className = "feedback err";
@@ -1107,8 +1378,8 @@ async function runAiReview() {
   const stage = quizData.stages[currentStageIdx];
   const task = stage.tasks[currentTaskIdx];
   const plainInstruction = document.getElementById("taskInstruction").innerText;
-  const userCode = userTokens.map(t => t === "↵" ? "\n" : t).join(" ").replace(/ \n /g, "\n");
-  const expectedCode = task.solution.map(t => t === "↵" ? "\n" : t).join(" ").replace(/ \n /g, "\n");
+  const userCode = tokensToCode(userTokens);
+  const expectedCode = tokensToCode(task.solution);
 
   const endpoint = studentApiProvider === "openai"
     ? "https://api.openai.com/v1/chat/completions"
@@ -1196,22 +1467,37 @@ async function runAiReview() {
     if (percent !== null) {
       const maxPts = stage.pointsPerTask - (hintUsedForCurrent ? 3 : 0);
       const earned = percent > 0 ? Math.max(1, Math.round(maxPts * percent / 100)) : 0;
+      const canAdvance = !lernpauseEnabled || percent >= 50 || aiAwardedForCurrent;
+      attemptsTotal++;
       pointsInfo = `\n\n<strong>Bewertung: ${percent} % → ${earned} von ${maxPts} Punkten</strong>`;
 
-      if (!aiAwardedForCurrent) {
+      if (canAdvance && (!lernpauseEnabled || percent >= 50)) currentTaskCompletionCode = userCode;
+      if (canAdvance && !aiAwardedForCurrent) {
         aiAwardedForCurrent = true;
         score += earned;
-        if (percent >= 100) solvedTotal++;
-        attemptsTotal++;
-        updateHUD();
-        pointsInfo += percent >= 100
-          ? "\n✓ Aufgabe vollständig gelöst."
-          : percent > 0
-            ? "\nTeilpunkte wurden gutgeschrieben. Du kannst jetzt zur nächsten Aufgabe."
-            : "\nFür diese Bewertung wurden keine Punkte gutgeschrieben. Du kannst die Aufgabe trotzdem fortsetzen.";
+        pointsInfo += lernpauseEnabled
+          ? "\nDie Mindestbewertung von 50 % ist erreicht. Du kannst jetzt weitergehen."
+          : percent >= 100
+            ? "\n✓ Aufgabe vollständig gelöst."
+            : percent > 0
+              ? "\nTeilpunkte wurden gutgeschrieben. Du kannst jetzt zur nächsten Aufgabe."
+              : "\nFür diese Bewertung wurden keine Punkte gutgeschrieben. Du kannst die Aufgabe trotzdem fortsetzen.";
+      } else if (canAdvance) {
+        pointsInfo += "\nFür diese Aufgabe wurden bereits Punkte vergeben.";
+      } else {
+        pointsInfo += "\nIm Lernpause-Modus brauchst du mindestens 50 %. Überarbeite deine Lösung und lass sie erneut bewerten.";
+      }
+
+      if (percent >= 100 && !aiSolvedForCurrent) {
+        aiSolvedForCurrent = true;
+        solvedTotal++;
+      }
+      updateHUD();
+
+      if (canAdvance) {
         showNextTaskButton();
       } else {
-        pointsInfo += "\n(Für diese Aufgabe wurden bereits Punkte vergeben.)";
+        document.getElementById("nextTaskBtn").style.display = "none";
       }
     }
     aiBox.innerHTML = `<strong>🧠 Intelligente Bewertung:</strong>\n${escapeHtml(feedbackText)}${pointsInfo}`;
@@ -1231,6 +1517,7 @@ function showNextTaskButton() {
 }
 
 function goToNextTask() {
+  saveOwnCodeForCurrentTask();
   const stage = quizData.stages[currentStageIdx];
   currentTaskIdx++;
   if (currentTaskIdx >= stage.tasks.length) {
@@ -1257,6 +1544,7 @@ function resetCurrent() {
   document.getElementById("feedbackBanner").textContent = "";
   document.getElementById("aiFeedbackBox").style.display = "none";
   document.getElementById("lernpausePanelWrap").style.display = "none";
+  renderContextPanel();
 }
 
 function simpleTokenize(text) {
@@ -1271,6 +1559,7 @@ function simpleTokenize(text) {
 }
 
 function transformToMatrix() {
+  focusCurrentContextFile();
   const text = document.getElementById("codeArea").value;
   const tokens = simpleTokenize(text);
   const totalCells = Math.max(MATRIX_MIN_CELLS, tokens.length + 50);
@@ -1289,6 +1578,7 @@ function transformToMatrix() {
   });
   renderMatrix();
   renderPool();
+  renderContextPanel();
 }
 
 // =========================================================================
@@ -1304,6 +1594,8 @@ function pushQuizHistoryGuard() {
 }
 
 function startQuiz() {
+  contextMode = document.querySelector('input[name="contextMode"]:checked').value;
+  document.querySelectorAll('input[name="contextMode"]').forEach(radio => { radio.disabled = true; });
   gameState = "playing";
   sessionStorage.removeItem("lf5_forfeit_pending");
   pushQuizHistoryGuard();
@@ -1312,6 +1604,7 @@ function startQuiz() {
   score = 0;
   solvedTotal = 0;
   attemptsTotal = 0;
+  ownCodeHistory = {};
 
   if (timerEnabled) {
     timerMinutes = Math.max(1, Math.min(60, parseInt(timerMinutesInput.value, 10) || 10));
@@ -1408,7 +1701,18 @@ document.getElementById("lernpauseAiBtn").addEventListener("click", runAiReview)
 document.getElementById("nextTaskBtn").addEventListener("click", goToNextTask);
 document.getElementById("resetBtn").addEventListener("click", resetCurrent);
 document.getElementById("codeArea").addEventListener("input", () => {
+  focusCurrentContextFile();
   if (inputMode === "blocks") transformToMatrix();
+  else renderContextPanel();
+});
+document.querySelectorAll('input[name="contextMode"]').forEach(radio => {
+  radio.addEventListener("change", () => {
+    if (gameState === "start") contextMode = radio.value;
+  });
+});
+document.getElementById("contextCollapseBtn").addEventListener("click", () => {
+  contextPanelCollapsed = !contextPanelCollapsed;
+  renderContextPanel();
 });
 document.querySelectorAll('input[name="inputMode"]').forEach(radio => {
   radio.addEventListener("change", () => {
@@ -1454,12 +1758,14 @@ window.addEventListener("beforeunload", event => {
 });
 document.getElementById("restartBtn").addEventListener("click", () => {
   gameState = "start";
+  document.querySelectorAll('input[name="contextMode"]').forEach(radio => { radio.disabled = false; });
   quizHistoryGuard = false;
   currentStageIdx = 0;
   currentTaskIdx = 0;
   score = 0;
   solvedTotal = 0;
   attemptsTotal = 0;
+  ownCodeHistory = {};
   if (timerEnabled) {
     remainingSeconds = timerMinutes * 60;
   } else {
@@ -1527,7 +1833,7 @@ document.getElementById("clearApiKeyBtn").addEventListener("click", () => {
 
 // Passwortgeschützte Aktionen (SHA-256)
 const tModal = document.getElementById("teacherModal");
-let pendingProtectedAction = "verify"; // "verify" | "json_template" | "json_upload" | "assessment_settings"
+let pendingProtectedAction = "verify"; // "verify" | "json_template" | "assessment_settings"
 
 function openPasswordGate(action, title, desc) {
   pendingProtectedAction = action;
@@ -1556,11 +1862,7 @@ document.getElementById("toggleJsonBtn").addEventListener("click", () => {
 
 // JSON hochladen (Passwort erforderlich, bevor Dateiauswahl geöffnet wird)
 document.getElementById("jsonUploadBtn").addEventListener("click", () => {
-  openPasswordGate(
-    "json_upload",
-    "JSON-Upload entsperren (SHA-256)",
-    "Bitte Passwort eingeben, um eine eigene JSON-Aufgabendatei hochzuladen:"
-  );
+  document.getElementById("jsonUploadInput").click();
 });
 
 document.getElementById("applyJsonBtn").addEventListener("click", () => {
@@ -1630,8 +1932,6 @@ async function handlePasswordConfirm() {
     const drawer = document.getElementById("jsonDrawer");
     drawer.style.display = "block";
     document.getElementById("jsonEditor").value = JSON.stringify(quizData, null, 2);
-  } else if (pendingProtectedAction === "json_upload") {
-    document.getElementById("jsonUploadInput").click();
   } else if (pendingProtectedAction === "assessment_settings") {
     openApiKeyModal();
   } else {
@@ -1645,15 +1945,6 @@ async function handlePasswordConfirm() {
 document.getElementById("confirmTeacherBtn").addEventListener("click", handlePasswordConfirm);
 document.getElementById("teacherPwdInput").addEventListener("keydown", (e) => {
   if (e.key === "Enter") handlePasswordConfirm();
-});
-
-document.getElementById("generateHashBtn").addEventListener("click", async () => {
-  const raw = document.getElementById("newPwdHashInput").value.trim();
-  if (!raw) return;
-  const hash = await sha256Hex(raw);
-  const out = document.getElementById("generatedHashOutput");
-  out.style.display = "block";
-  out.textContent = `const UNLOCK_CODE_SHA256 = "${hash}";`;
 });
 
 syncApiKeyUI();
