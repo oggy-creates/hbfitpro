@@ -6,11 +6,11 @@
 <title>LF5 Code-Challenge – OOP mit Datenbankanbindung</title>
 <style>
   :root {
-    --bg:#f4f6f9; --surface:#fff; --surface-alt:#f8fafc; --border:#dbe2ea;
-    --text:#1e293b; --muted:#64748b; --accent:#0f172a;
-    --ok-bg:#dcfce7; --ok-border:#16a34a;
-    --err-bg:#fee2e2; --err-border:#dc2626;
-    --warn-bg:#fef3c7; --warn-border:#d97706;
+    --bg:#0b1220; --surface:#111827; --surface-alt:#1e293b; --border:#1e293b;
+    --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --accent-hover:#7dd3fc;
+    --ok-bg:#052e23; --ok-border:#16a34a;
+    --err-bg:#450a0a; --err-border:#dc2626;
+    --warn-bg:#422006; --warn-border:#d97706;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
@@ -116,48 +116,6 @@
   .pool-group-label {
     font-size:0.65rem; font-weight:700; color:var(--muted);
     text-transform:uppercase; letter-spacing:0.03em; margin-bottom:5px;
-  }
-
-  .matrix-wrap {
-    resize:both; overflow:auto;
-    min-width:400px; min-height:280px; max-width:100%;
-    border:1px solid var(--border); border-radius:8px;
-    background:var(--surface-alt);
-    padding:6px;
-  }
-  .matrix {
-    display:flex; flex-wrap:wrap; gap:3px;
-    align-content:flex-start;
-    min-height:100%;
-    font-family:var(--mono);
-  }
-  .cell {
-    padding:2px 6px;
-    font-family:var(--mono); font-size:0.74rem;
-    background:#fff; border:1px solid #e2e8f0; border-radius:4px;
-    cursor:pointer; white-space:nowrap; min-width:26px;
-    text-align:center; line-height:1.4;
-    transition:all 0.08s ease;
-  }
-  .cell:hover { border-color:var(--accent); }
-  .cell.filled { background:#e0e7ff; font-weight:600; }
-  .cell.newline {
-    background:#fef3c7; border-color:#f59e0b; color:#92400e; font-weight:700;
-    min-width:32px;
-  }
-  .cell.sql-block {
-    background:#fef3c7; border-color:#f59e0b; color:#92400e;
-    font-weight:600; max-width:340px; overflow:hidden; text-overflow:ellipsis;
-    white-space:nowrap;
-  }
-  .cell.correct { box-shadow:0 0 0 2px var(--ok-border) !important; }
-  .cell.wrong { box-shadow:0 0 0 2px var(--err-border) !important; }
-
-  .code-area {
-    width:100%; min-height:90px;
-    font-family:var(--mono); font-size:0.8rem;
-    padding:8px 10px; border:1px solid var(--border); border-radius:8px;
-    background:var(--surface-alt); resize:vertical;
   }
 
   .actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
@@ -278,7 +236,7 @@
   .paste-area {
     width:100%; min-height:180px; font-family:var(--mono); font-size:0.78rem;
     padding:10px; border:1px solid var(--border); border-radius:8px;
-    background:var(--surface-alt); margin-top:8px;
+    background:var(--surface-alt); color:var(--text); margin-top:8px;
   }
 
   .modal-backdrop {
@@ -303,27 +261,17 @@
     margin-top:6px; word-break:break-all; user-select:all;
   }
 
-  /* Apple-inspiriertes Dashboard */
-  :root {
-    --bg:#ffffff;
-    --surface:#f5f5f7;
-    --surface-alt:#ececee;
-    --border:rgba(0,0,0,0.08);
-    --text:#1d1d1f;
-    --muted:#86868b;
-    --accent:#0071e3;
-    --accent-hover:#0077ed;
-  }
+  /* Dashboard and quiz theme */
   body {
     background:var(--bg);
     color:var(--text);
-    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
     min-height:100vh;
     -webkit-font-smoothing:antialiased;
   }
   header {
     border-bottom:1px solid var(--border);
-    background:rgba(255,255,255,0.85);
+    background:rgba(11,18,32,0.92);
     backdrop-filter:blur(20px);
     padding:16px 40px;
     position:sticky;
@@ -337,11 +285,11 @@
   }
   header p { display:none; }
   header .hud-bar { margin-top:10px; }
-  .container { max-width:820px; margin:0 auto; padding:64px 40px 96px; }
+  .container { max-width:1200px; margin:0 auto; padding:48px 40px 80px; }
   .panel {
-    background:transparent;
-    border:0;
-    border-radius:0;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
   }
   .start-hero { text-align:left; padding:0; }
   .start-hero h2 {
@@ -361,9 +309,16 @@
   .dashboard-section {
     margin-bottom:16px;
     background:var(--surface);
-    border-radius:18px;
-    padding:28px 32px;
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:24px;
   }
+  .dashboard-grid {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+  }
+  .dashboard-grid .dashboard-section { margin-bottom:0; }
   .section-header {
     display:flex;
     align-items:center;
@@ -384,7 +339,7 @@
     height:20px;
     border:0;
     border-radius:50%;
-    background:rgba(0,0,0,0.08);
+    background:#1e293b;
     color:var(--muted);
     font-size:11px;
     padding:0;
@@ -398,19 +353,19 @@
     cursor:pointer;
     border-radius:12px;
   }
-  .choice:hover { background:rgba(0,0,0,0.04); }
+  .choice:hover { background:rgba(148,163,184,0.08); }
   .choice input { position:absolute; opacity:0; pointer-events:none; }
   .choice-dot {
     width:20px;
     height:20px;
     border-radius:50%;
-    border:1.5px solid rgba(0,0,0,0.2);
-    background:#fff;
+    border:1.5px solid #475569;
+    background:var(--surface);
     flex-shrink:0;
     margin-top:1px;
   }
   .choice.selected {
-    background:rgba(0,113,227,0.08);
+    background:rgba(56,189,248,0.1);
   }
   .choice.selected .choice-dot {
     border:6px solid var(--accent);
@@ -438,7 +393,7 @@
     padding:14px 16px;
     border-radius:12px;
   }
-  .toggle-row:hover { background:rgba(0,0,0,0.04); }
+  .toggle-row:hover { background:rgba(148,163,184,0.08); }
   .toggle-text { flex:1; }
   .toggle-title {
     font-size:0.95rem;
@@ -456,10 +411,11 @@
     padding:6px 10px;
     border:1px solid var(--border);
     border-radius:8px;
-    background:#fff;
+    background:#0b1220;
     color:var(--text);
     text-align:center;
   }
+  .minutes input:focus { outline:none; border-color:var(--accent); }
   .switch {
     position:relative;
     width:44px;
@@ -471,7 +427,7 @@
     position:absolute;
     inset:0;
     border-radius:999px;
-    background:rgba(0,0,0,0.15);
+    background:#475569;
   }
   .switch-track::after {
     content:"";
@@ -507,6 +463,78 @@
   .btn-start:hover,
   .start-btn-big:hover { background:var(--accent-hover); }
   .start-dashboard-actions { margin-top:32px; }
+  .solution-field {
+    width:100%;
+    min-height:220px;
+    font-family:var(--mono);
+    font-size:0.88rem;
+    line-height:1.7;
+    padding:14px 16px;
+    background:#0b1220;
+    color:#e2e8f0;
+    border:1px solid #1e293b;
+    border-radius:12px;
+    resize:vertical;
+    tab-size:4;
+  }
+  .solution-field:focus {
+    outline:none;
+    border-color:#38bdf8;
+    box-shadow:0 0 0 3px rgba(56,189,248,.15);
+  }
+  .tok.pair-tok {
+    background:#4c1d95;
+    color:#ddd6fe;
+    font-weight:700;
+    border-color:#6d28d9;
+  }
+  .tok {
+    background:#1e293b;
+    color:var(--text);
+    border-color:#475569;
+  }
+  .tok:hover { border-color:var(--accent); }
+  .tok.sql-block,
+  .tok.newline-tok {
+    background:#422006;
+    border-color:#a16207;
+    color:#fde68a;
+  }
+  .tok.selected,
+  .tok.sql-block.selected,
+  .tok.newline-tok.selected {
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#0b1220;
+  }
+  button.primary {
+    background:var(--accent);
+    color:#0b1220;
+    border-color:var(--accent);
+  }
+  button.primary:hover { background:var(--accent-hover); }
+  .badge-dark { background:var(--accent); color:#0b1220; }
+  .badge-pts { background:#422006; color:#fde68a; border-color:#a16207; }
+  .badge { border-color:#475569; }
+  .progress-strip { background:#1e293b; }
+  .step-dot { background:#334155; }
+  .step-dot.active { background:var(--accent); }
+  .task-instruction code { background:#1e293b; color:#7dd3fc; }
+  .feedback.ok { background:var(--ok-bg); color:#86efac; }
+  .feedback.err { background:var(--err-bg); color:#fca5a5; }
+  .hint-box { color:#fde68a; }
+  .lernpause-panel,
+  .lernpause-table { background:#1e293b; color:var(--text); border-color:#a16207; }
+  .lernpause-panel h3,
+  .lernpause-panel .lp-intro { color:#fde68a; }
+  .lernpause-table th { background:#422006; color:#fde68a; }
+  .lernpause-table th,
+  .lernpause-table td { border-color:#713f12; }
+  .lernpause-table code { background:#0b1220; color:var(--text); }
+  .stat-card { background:var(--surface-alt); border-color:var(--border); }
+  .modal-backdrop { background:rgba(2,6,23,0.75); }
+  .modal-card { background:var(--surface); border-color:var(--border); }
+  .hash-output { background:var(--surface-alt); }
   .meta {
     margin-top:18px;
     font-size:0.82rem;
@@ -521,6 +549,9 @@
     .dashboard-section { padding:22px 20px; }
     .toggle-row,
     .upload-row { gap:16px; }
+  }
+  @media (max-width:760px) {
+    .dashboard-grid { grid-template-columns:1fr; }
   }
   body:has(#startScreen:not([style*="none"])) header .hud-bar,
   body:has(#startScreen:not([style*="none"])) .progress-strip {
@@ -548,9 +579,6 @@
       <span class="hud-label">Fortschritt</span>
       <span id="progressDisplay" class="hud-value">0 / 14</span>
     </div>
-    <label class="file-label" for="jsonUploadInput">JSON hochladen</label>
-    <input id="jsonUploadInput" type="file" accept=".json,application/json" />
-    <button id="toggleJsonBtn" type="button">JSON-Vorlage</button>
   </div>
 </header>
 
@@ -561,15 +589,15 @@
 <main class="container">
 
   <div id="jsonDrawer" class="panel" style="display:none;">
-    <h2 class="panel-title">Eigene Aufgaben per JSON laden oder exportieren</h2>
+    <h2 class="panel-title">Eigene Aufgaben laden oder exportieren</h2>
     <p style="margin:0 0 6px; font-size:0.8rem; color:var(--muted);">
       Format: <code>stages[].tasks[]</code> mit <code>instruction</code> und <code>solution</code> (flache Token-Liste).
     </p>
     <textarea id="jsonEditor" class="paste-area" spellcheck="false"></textarea>
     <div id="jsonErrorMsg" class="modal-error"></div>
     <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px;">
-      <button id="applyJsonBtn" class="primary" type="button">JSON übernehmen</button>
-      <button id="downloadJsonBtn" type="button">Vorlage herunterladen (.json)</button>
+      <button id="applyJsonBtn" class="primary" type="button">Aufgaben übernehmen</button>
+      <button id="downloadJsonBtn" type="button">Vorlage herunterladen</button>
     </div>
   </div>
 
@@ -578,6 +606,7 @@
     <h2>Bereit zum Codieren?</h2>
     <p>Baue ein C#-Programm Schritt für Schritt auf – aus Programmier-Bausteinen oder als echten Code.</p>
 
+    <div class="dashboard-grid">
     <section class="dashboard-section">
       <div class="section-header">
         <h3 class="section-title">Wie möchtest du arbeiten?</h3>
@@ -589,7 +618,7 @@
           <span class="choice-dot"></span>
           <span>
             <span class="choice-title">Mit Programmier-Bausteinen</span>
-            <span class="choice-desc">Bausteine per Drag &amp; Drop in die richtige Reihenfolge ziehen.</span>
+            <span class="choice-desc">Bausteine anklicken, um sie direkt in das Eingabefeld einzufügen.</span>
           </span>
         </label>
         <label class="choice">
@@ -660,7 +689,7 @@
           <div class="toggle-desc">Ausführliche Erklärung bei Fehlern.</div>
         </div>
         <label class="switch" id="lernpauseToggle">
-          <input type="checkbox" checked />
+          <input type="checkbox" />
           <span class="switch-track"></span>
         </label>
       </div>
@@ -669,17 +698,19 @@
     <section class="dashboard-section">
       <div class="section-header">
         <h3 class="section-title">Eigene Aufgaben</h3>
-        <button id="toggleJsonDashboardBtn" class="info-btn" type="button" aria-label="JSON-Vorlage öffnen">i</button>
+        <button id="toggleJsonDashboardBtn" class="info-btn" type="button" aria-label="Vorlage verwalten">i</button>
       </div>
       <div class="upload-row">
         <div class="toggle-text">
           <div class="toggle-title">Aufgaben hochladen</div>
-          <div class="toggle-desc">Eigene JSON-Datei laden.</div>
+          <div class="toggle-desc">Eigene Aufgaben-Datei laden.</div>
           <div id="uploadStatus" class="toggle-desc"></div>
         </div>
-        <button class="upload-btn" type="button" id="uploadBtn" onclick="document.getElementById('jsonUploadInput').click()">JSON wählen</button>
+        <button class="upload-btn" type="button" id="uploadBtn" onclick="document.getElementById('jsonUploadInput').click()">Aufgaben-Datei</button>
+        <input id="jsonUploadInput" type="file" accept=".json,application/json" />
       </div>
     </section>
+    </div>
 
     <div class="start-dashboard-actions">
       <button id="startQuizBtn" class="btn-start" type="button">Quiz starten</button>
@@ -704,15 +735,14 @@
     </div>
 
     <div class="panel">
-      <h2 class="panel-title">Bausteine (klicken → Zelle klicken, oder ziehen)</h2>
+      <h2 class="panel-title">Bausteine (anklicken, um sie einzufügen)</h2>
       <div id="pool"></div>
     </div>
 
     <div class="panel">
-      <h2 class="panel-title">Deine Lösung (Matrix – Größe ziehen, Zellen passen sich an)</h2>
-      <div class="matrix-wrap">
-        <div class="matrix" id="matrix"></div>
-      </div>
+      <h2 class="panel-title">Deine Lösung (tippen oder Baustein klicken)</h2>
+      <textarea id="solutionField" class="solution-field" spellcheck="false"
+        placeholder="Hier tippen oder Bausteine anklicken..."></textarea>
       <div id="hintBox" class="hint-box"></div>
       <div id="feedbackBanner" class="feedback"></div>
       <div class="actions">
@@ -720,14 +750,6 @@
         <button id="checkBtn" class="primary" type="button">Antwort prüfen ✓</button>
         <button id="resetBtn" type="button">Zurücksetzen</button>
         <button id="abortQuizBtn" type="button">Quiz vorzeitig beenden</button>
-      </div>
-    </div>
-
-    <div class="panel">
-      <h2 class="panel-title">Direkt tippen (wird in die Matrix übernommen)</h2>
-      <textarea id="codeArea" class="code-area" spellcheck="false" placeholder="public void SpeichereFahrrad(&#10;    Fahrrad fahrrad&#10;)&#10;{&#10;    ...&#10;}"></textarea>
-      <div class="actions">
-        <button id="transformBtn" class="primary" type="button">In Matrix übernehmen</button>
       </div>
     </div>
 
@@ -814,7 +836,14 @@ const TOKEN_GROUPS = {
     "VerbindungOeffnen","DatenbankEinrichten","MarkiereAlsErledigt","ErstelleAuftrag",
     "HeutigesDatumFormatieren","IsNullOrWhiteSpace","ToString","Today","Execute","Open","Query","ToList",
     "Modell","RahmenNummer","Rahmennummer","KundeId","FahrradId","ProblemBeschreibung","AngenommenAm","ErledigtAm","Kostenvoranschlag","AuftragId","Telefon","Name","auftragId","erledigtAm","kundeId","modell","rahmennummer"],
-  "Sonderzeichen": ["{","}","(",")",";","=",",",".",":","<",">"],
+  "Sonderzeichen": [";","=",",",".",":"],
+  "Klammern einzeln": ["{","}","(",")","[","]","<",">"],
+  "Klammern als Paar": [
+    { type:"pair", value:"{ }", label:"{ }" },
+    { type:"pair", value:"( )", label:"( )" },
+    { type:"pair", value:"[ ]", label:"[ ]" },
+    { type:"pair", value:"< >", label:"< >" }
+  ],
   "Zeilenumbruch": [{ type:"newline", value:"↵", label:"↵" }],
   "SQL-Blöcke": [
     { type:"sql-block", value:'@"CREATE TABLE IF NOT EXISTS Kunden (KundeId INTEGER PRIMARY KEY AUTOINCREMENT, Name TEXT NOT NULL, Telefon TEXT NOT NULL);"', label:'@"CREATE TABLE Kunden (...)"' },
@@ -924,8 +953,6 @@ let score = 0;
 let solvedTotal = 0;
 let attemptsTotal = 0;
 let hintUsedForCurrent = false;
-let matrixCells = [];
-let selectedToken = null;
 let totalSeconds = 600;
 let remainingSeconds = 600;
 let timerInterval = null;
@@ -970,8 +997,6 @@ function renderPool() {
   if (!pool) return;
   pool.innerHTML = "";
 
-  const usedValues = new Set(matrixCells.filter(c => c.value).map(c => c.value));
-
   Object.entries(TOKEN_GROUPS).forEach(([groupName, tokens]) => {
     const groupDiv = document.createElement("div");
     groupDiv.className = "pool-group";
@@ -989,29 +1014,18 @@ function renderPool() {
       const labelText = isObj ? t.label : t;
       const isBlock = isObj && t.type === "sql-block";
       const isNewline = isObj && t.type === "newline";
-
-      if (usedValues.has(value) && !isBlock) return;
+      const isPair = isObj && t.type === "pair";
 
       const el = document.createElement("span");
       el.className = "tok";
       if (isBlock) el.classList.add("sql-block");
       if (isNewline) el.classList.add("newline-tok");
-      if (selectedToken && selectedToken.value === value) el.classList.add("selected");
+      if (isPair) el.classList.add("pair-tok");
       el.textContent = labelText;
       el.title = value;
 
       el.addEventListener("click", () => {
-        if (selectedToken && selectedToken.value === value) {
-          selectedToken = null;
-        } else {
-          selectedToken = { value, isBlock, isNewline };
-        }
-        renderPool();
-      });
-
-      el.draggable = true;
-      el.addEventListener("dragstart", (e) => {
-        e.dataTransfer.setData("text/plain", JSON.stringify({ value, isBlock, isNewline }));
+        insertAtCursor(value, isBlock, isNewline);
       });
 
       row.appendChild(el);
@@ -1021,84 +1035,31 @@ function renderPool() {
   });
 }
 
-// =========================================================================
-// 8. MATRIX RENDERN
-// =========================================================================
-const MATRIX_MIN_CELLS = 400;
+function insertAtCursor(text, isBlock, isNewline) {
+  const field = document.getElementById("solutionField");
+  const start = field.selectionStart;
+  const end = field.selectionEnd;
+  const before = field.value.slice(0, start);
+  const after = field.value.slice(end);
+  let insert = isNewline ? "\n" : text;
+  let cursorOffset = insert.length;
 
-function initMatrix() {
-  matrixCells = [];
-  for (let i = 0; i < MATRIX_MIN_CELLS; i++) {
-    matrixCells.push({ value: null, isBlock: false, isNewline: false });
-  }
-}
-
-function renderMatrix() {
-  const matrixEl = document.getElementById("matrix");
-  if (!matrixEl) return;
-  matrixEl.innerHTML = "";
-
-  matrixCells.forEach((cell, idx) => {
-    const div = document.createElement("div");
-    div.className = "cell";
-    div.dataset.idx = idx;
-
-    if (cell.value) {
-      div.classList.add("filled");
-      if (cell.isNewline) div.classList.add("newline");
-      if (cell.isBlock) div.classList.add("sql-block");
-      div.textContent = cell.isNewline ? "↵" : (cell.isBlock ? cell.value.slice(0, 40) + "…" : cell.value);
-      div.title = cell.value;
+  if (text === "{ }" || text === "( )" || text === "[ ]" || text === "< >") {
+    cursorOffset = 2;
+  } else if (!isNewline) {
+    if (isBlock) {
+      if (before && !/\s$/.test(before)) insert = ` ${insert}`;
+      if (after && !/^\s/.test(after)) insert += " ";
     } else {
-      div.textContent = "·";
+      if (/[A-Za-z0-9_]$/.test(before) && /^[A-Za-z0-9_]/.test(insert)) insert = ` ${insert}`;
+      if (/[A-Za-z0-9_]$/.test(insert) && /^[A-Za-z0-9_]/.test(after)) insert += " ";
     }
+    if (cursorOffset === text.length) cursorOffset = insert.length;
+  }
 
-    div.addEventListener("click", () => {
-      if (selectedToken) {
-        matrixCells[idx] = {
-          value: selectedToken.value,
-          isBlock: selectedToken.isBlock,
-          isNewline: selectedToken.isNewline
-        };
-        selectedToken = null;
-        renderMatrix();
-        renderPool();
-      } else if (cell.value) {
-        matrixCells[idx] = { value: null, isBlock: false, isNewline: false };
-        renderMatrix();
-        renderPool();
-      }
-    });
-
-    div.addEventListener("dragover", (e) => e.preventDefault());
-    div.addEventListener("drop", (e) => {
-      e.preventDefault();
-      try {
-        const data = JSON.parse(e.dataTransfer.getData("text/plain"));
-        matrixCells[idx] = {
-          value: data.value,
-          isBlock: data.isBlock,
-          isNewline: data.isNewline
-        };
-        renderMatrix();
-        renderPool();
-      } catch (err) {}
-    });
-
-    div.addEventListener("dblclick", () => {
-      const v = prompt("Zellinhalt eingeben:", cell.value || "");
-      if (v === null) return;
-      if (v.trim()) {
-        matrixCells[idx] = { value: v, isBlock: false, isNewline: false };
-      } else {
-        matrixCells[idx] = { value: null, isBlock: false, isNewline: false };
-      }
-      renderMatrix();
-      renderPool();
-    });
-
-    matrixEl.appendChild(div);
-  });
+  field.value = before + insert + after;
+  field.focus();
+  field.selectionStart = field.selectionEnd = start + cursorOffset;
 }
 
 // =========================================================================
@@ -1108,8 +1069,6 @@ function renderCurrentQuestion() {
   const stage = quizData.stages[currentStageIdx];
   const task = stage.tasks[currentTaskIdx];
   hintUsedForCurrent = false;
-  selectedToken = null;
-  initMatrix();
 
   document.getElementById("qStageBadge").textContent = `Stufe ${currentStageIdx+1} / ${quizData.stages.length}`;
   document.getElementById("qPointsBadge").textContent = `+${stage.pointsPerTask} Punkte`;
@@ -1132,10 +1091,9 @@ function renderCurrentQuestion() {
   document.getElementById("hintBox").textContent = "";
   document.getElementById("showHintBtn").disabled = false;
   document.getElementById("checkBtn").disabled = false;
-  document.getElementById("codeArea").value = "";
+  document.getElementById("solutionField").value = "";
   document.getElementById("lernpausePanelWrap").style.display = "none";
 
-  renderMatrix();
   renderPool();
   updateHUD();
 }
@@ -1149,10 +1107,10 @@ function check() {
   const task = stage.tasks[currentTaskIdx];
   const fb = document.getElementById("feedbackBanner");
 
-  const userRaw = matrixCells.filter(c => c.value).map(c => c.value);
+  const userRaw = simpleTokenize(document.getElementById("solutionField").value);
   if (userRaw.length === 0) {
     fb.className = "feedback err";
-    fb.textContent = "Bitte platziere zuerst Tokens in der Matrix.";
+    fb.textContent = "Bitte gib zuerst eine Lösung ein.";
     return;
   }
 
@@ -1226,13 +1184,10 @@ function check() {
       updateHUD();
       setTimeout(() => {
         if (gameState !== "playing") return;
-        selectedToken = null;
-        initMatrix();
-        renderMatrix();
-        renderPool();
+        document.getElementById("solutionField").value = "";
         const fb2 = document.getElementById("feedbackBanner");
         fb2.className = "feedback err";
-        fb2.innerHTML = `<strong>Noch nicht richtig.</strong> Baue die Lösung erneut.`;
+        fb2.innerHTML = `<strong>Noch nicht richtig.</strong> Gib die Lösung erneut ein.`;
       }, 1800);
     }
   }
@@ -1246,9 +1201,7 @@ function escapeHtml(s) {
 // 11. RESET / DIREKT-EINGABE
 // =========================================================================
 function resetCurrent() {
-  selectedToken = null;
-  initMatrix();
-  renderMatrix();
+  document.getElementById("solutionField").value = "";
   renderPool();
   document.getElementById("feedbackBanner").className = "feedback";
   document.getElementById("feedbackBanner").textContent = "";
@@ -1264,27 +1217,6 @@ function simpleTokenize(text) {
     if (lineIdx < lines.length - 1) tokens.push("↵");
   });
   return tokens;
-}
-
-function transformToMatrix() {
-  const text = document.getElementById("codeArea").value;
-  const tokens = simpleTokenize(text);
-  const totalCells = Math.max(MATRIX_MIN_CELLS, tokens.length + 50);
-  matrixCells = [];
-  for (let i = 0; i < totalCells; i++) {
-    matrixCells.push({ value: null, isBlock: false, isNewline: false });
-  }
-  tokens.forEach((tok, i) => {
-    if (i < matrixCells.length) {
-      matrixCells[i] = {
-        value: tok,
-        isBlock: tok.startsWith('@"') && tok.length > 30,
-        isNewline: tok === "↵"
-      };
-    }
-  });
-  renderMatrix();
-  renderPool();
 }
 
 // =========================================================================
@@ -1399,7 +1331,6 @@ lpToggle.querySelector("input").addEventListener("change", (e) => {
 document.getElementById("startQuizBtn").addEventListener("click", startQuiz);
 document.getElementById("checkBtn").addEventListener("click", check);
 document.getElementById("resetBtn").addEventListener("click", resetCurrent);
-document.getElementById("transformBtn").addEventListener("click", transformToMatrix);
 document.getElementById("lernpauseContinueBtn").addEventListener("click", () => {
   resetCurrent();
 });
@@ -1433,14 +1364,11 @@ document.getElementById("restartBtn").addEventListener("click", () => {
 });
 
 // JSON Drawer
-document.getElementById("toggleJsonBtn").addEventListener("click", () => {
+document.getElementById("toggleJsonDashboardBtn").addEventListener("click", () => {
   const drawer = document.getElementById("jsonDrawer");
   const open = drawer.style.display === "none";
   drawer.style.display = open ? "block" : "none";
   if (open) document.getElementById("jsonEditor").value = JSON.stringify(quizData, null, 2);
-});
-document.getElementById("toggleJsonDashboardBtn").addEventListener("click", () => {
-  document.getElementById("toggleJsonBtn").click();
 });
 document.getElementById("applyJsonBtn").addEventListener("click", () => {
   const err = document.getElementById("jsonErrorMsg");
@@ -1448,13 +1376,13 @@ document.getElementById("applyJsonBtn").addEventListener("click", () => {
   try {
     const parsed = JSON.parse(document.getElementById("jsonEditor").value);
     if (!parsed || !Array.isArray(parsed.stages) || parsed.stages.length === 0) {
-      throw new Error("JSON benötigt ein 'stages'-Array mit mindestens einer Stufe.");
+      throw new Error("Die Datei benötigt ein 'stages'-Array mit mindestens einer Stufe.");
     }
     quizData = parsed;
     document.getElementById("jsonDrawer").style.display = "none";
     document.getElementById("restartBtn").click();
   } catch (e) {
-    err.textContent = "JSON-Fehler: " + e.message;
+    err.textContent = "Dateifehler: " + e.message;
   }
 });
 document.getElementById("downloadJsonBtn").addEventListener("click", () => {
@@ -1471,7 +1399,7 @@ document.getElementById("jsonUploadInput").addEventListener("change", async (e) 
   try {
     const parsed = JSON.parse(await file.text());
     if (!parsed || !Array.isArray(parsed.stages) || parsed.stages.length === 0) {
-      throw new Error("JSON benötigt ein nicht-leeres 'stages'-Array.");
+      throw new Error("Die Datei benötigt ein nicht-leeres 'stages'-Array.");
     }
     if (!parsed.title) parsed.title = file.name.replace(/\.json$/i, "") || "Eigene Challenge";
     quizData = parsed;
