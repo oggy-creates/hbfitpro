@@ -1052,12 +1052,12 @@
   <div id="endScreen" class="panel" style="display:none;">
     <h2 id="endTitle" style="margin:0 0 6px;">Challenge abgeschlossen!</h2>
     <p id="endSubtitle" style="margin:0; color:var(--muted); font-size:0.9rem;"></p>
-    <div class="summary-grid">
-      <div class="stat-card"><div id="statScore" class="stat-num">0</div><div class="stat-lbl">Gesamtpunkte</div></div>
-      <div class="stat-card"><div id="statSolved" class="stat-num">0 / 14</div><div class="stat-lbl">Vollständig gelöste Aufgaben</div></div>
-      <div class="stat-card"><div id="statTimeUsed" class="stat-num">00:00</div><div class="stat-lbl">Benötigte Zeit</div></div>
-      <div class="stat-card"><div id="statAccuracy" class="stat-num">100 %</div><div class="stat-lbl">Trefferquote</div></div>
-    </div>
+<div class="summary-grid">
+  <div class="stat-card"><div id="statOverall" class="stat-num">0 %</div><div class="stat-lbl">Gesamtergebnis</div></div>
+  <div class="stat-card"><div id="statScore" class="stat-num">0 / 0</div><div class="stat-lbl">Punkte</div></div>
+  <div class="stat-card"><div id="statSolved" class="stat-num">0 / 14</div><div class="stat-lbl">Gelöste Aufgaben</div></div>
+  <div class="stat-card"><div id="statTimeUsed" class="stat-num">00:00</div><div class="stat-lbl">Benötigte Zeit</div></div>
+</div>
     <div id="endDetailsBox" style="font-size:0.84rem; margin-bottom:16px;"></div>
     <div style="display:flex; flex-wrap:wrap; gap:8px;">
       <button id="restartBtn" class="primary" type="button">↻ Nochmal spielen</button>
@@ -1996,10 +1996,12 @@ function endQuiz(timeExpired) {
     ? "Die Zeit ist abgelaufen – dein Spielstand wurde ausgewertet."
     : `Modus: ${timerEnabled ? `${timerMinutes} Minuten` : "Ohne Timer"} · ${assessmentLabel}${lernpauseEnabled ? " · Lernmodus aktiv" : ""} · ${quizData.title}`;
 
-  document.getElementById("statScore").textContent = `${score} Pkt.`;
-  document.getElementById("statSolved").textContent = `${solvedTotal} / ${totalTasks}`;
-  document.getElementById("statTimeUsed").textContent = timerEnabled ? formatTime(timeUsed) : "—";
-  document.getElementById("statAccuracy").textContent = `${accuracy} %`;
+const maxPoints = quizData.stages.reduce((sum, st) => sum + st.pointsPerTask * st.tasks.length, 0);
+const overallPct = maxPoints > 0 ? Math.round((score / maxPoints) * 100) : 0;
+document.getElementById("statOverall").textContent = `${overallPct} %`;
+document.getElementById("statScore").textContent = `${score} / ${maxPoints}`;
+document.getElementById("statSolved").textContent = `${solvedTotal} / ${totalTasks}`;
+document.getElementById("statTimeUsed").textContent = timerEnabled ? formatTime(timeUsed) : "—";
 
   const reachedStage = Math.min(currentStageIdx+1, quizData.stages.length);
   document.getElementById("endDetailsBox").innerHTML = `
