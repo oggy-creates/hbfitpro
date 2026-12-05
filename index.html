@@ -372,17 +372,20 @@
   }
   .dashboard-section {
     margin-bottom:0;
-    background:transparent;
-    border:0;
-    border-radius:0;
-    padding:0;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:20px 22px;
+    transition:border-color .15s ease;
   }
+  .dashboard-section:hover { border-color:var(--border2); }
   .dashboard-grid {
     display:grid;
     grid-template-columns:1fr 1fr;
-    gap:32px 48px;
+    gap:16px;
   }
-  .dashboard-grid .dashboard-section { margin-bottom:0; min-width:0; }
+  .dashboard-grid > .card { min-width:0; }
+  .dashboard-grid .dashboard-section { min-width:0; height:100%; }
   .section-header {
     display:flex;
     align-items:center;
@@ -773,12 +776,6 @@
   }
   @media (max-width:760px) {
     .dashboard-grid { grid-template-columns:1fr; }
-    .dashboard-grid .dashboard-section {
-      background:var(--surface-alt);
-      border:1px solid var(--border2);
-      border-radius:16px;
-      padding:20px;
-    }
   }
   .split.no-pool { grid-template-columns:1fr; }
   @media (max-width:900px) {
@@ -839,7 +836,7 @@
     <p>Baue ein C#-Programm Schritt für Schritt auf – aus Programmier-Bausteinen oder als echten Code.</p>
 
     <div class="dashboard-grid">
-    <section class="dashboard-section">
+    <div class="card"><section class="dashboard-section">
       <div class="section-header">
         <h3 class="section-title">Wie möchtest du arbeiten?</h3>
         <button class="info-btn" type="button" aria-label="Informationen">i</button>
@@ -862,9 +859,9 @@
           </span>
         </label>
       </div>
-    </section>
+    </section></div>
 
-    <section class="dashboard-section">
+    <div class="card"><section class="dashboard-section">
       <div class="section-header">
         <h3 class="section-title">Was soll dir bei jeder neuen Aufgabe angezeigt werden?</h3>
         <button class="info-btn" type="button" aria-label="Informationen">i</button>
@@ -895,9 +892,9 @@
           </span>
         </label>
       </div>
-    </section>
+    </section></div>
 
-    <section class="dashboard-section">
+    <div class="card"><section class="dashboard-section">
       <div class="section-header">
         <h3 class="section-title">Einstellungen</h3>
         <button class="info-btn" type="button" aria-label="Informationen">i</button>
@@ -935,9 +932,9 @@
           <span class="switch-track"></span>
         </label>
       </div>
-    </section>
+    </section></div>
 
-    <section class="dashboard-section">
+    <div class="card"><section class="dashboard-section">
       <div class="section-header">
         <h3 class="section-title">Eigene Aufgaben</h3>
         <button id="toggleJsonDashboardBtn" class="info-btn" type="button" aria-label="Vorlage verwalten">i</button>
@@ -951,7 +948,7 @@
         <button class="upload-btn" type="button" id="uploadBtn" onclick="document.getElementById('jsonUploadInput').click()">Aufgaben-Datei</button>
         <input id="jsonUploadInput" type="file" accept=".json,application/json" />
       </div>
-    </section>
+    </section></div>
     </div>
 
     <div class="start-dashboard-actions">
