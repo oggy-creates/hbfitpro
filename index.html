@@ -589,6 +589,21 @@
     border-color:var(--accent);
     box-shadow:0 0 0 3px rgba(56,189,248,.15);
   }
+  .previous-context-panel { margin-bottom:16px; }
+  .context-code {
+    margin:0;
+    max-height:320px;
+    overflow:auto;
+    padding:14px 16px;
+    background:var(--bg);
+    color:var(--text);
+    border:1px solid var(--border);
+    border-radius:12px;
+    font-family:var(--mono);
+    font-size:.84rem;
+    line-height:1.6;
+    white-space:pre;
+  }
   .tok {
     background:#1e293b;
     color:var(--text);
@@ -850,6 +865,11 @@
       <div class="task-instruction" id="taskInstruction"></div>
     </div>
 
+    <div class="panel previous-context-panel" id="previousContextPanel" style="display:none;">
+      <h2 class="panel-title" id="previousContextTitle"></h2>
+      <pre class="context-code" id="previousContextCode"></pre>
+    </div>
+
     <div class="split" id="quizSplit">
       <div class="panel" id="poolPanel">
         <h2 class="panel-title">Bausteine</h2>
@@ -1055,6 +1075,7 @@ let timerMinutes = 10;
 let gameState = "start";
 let currentStageIdx = 0;
 let currentTaskIdx = 0;
+let userSolutions = {};
 let score = 0;
 let solvedTotal = 0;
 let completedTotal = 0;
@@ -1189,10 +1210,96 @@ function insertAtCursor(text, isBlock) {
 // =========================================================================
 // 9. AUFGABE RENDERN
 // =========================================================================
+function formatTokensAsCode(tokens) {
+  let code = "";
+  let indent = 0;
+  let atLineStart = true;
+  let previousToken = "";
+
+  tokens.forEach(value => {
+    const token = String(value);
+    if (token === "↵") {
+      code = code.replace(/[ \t]+$/, "") + "\n";
+      atLineStart = true;
+      previousToken = "";
+      return;
+    }
+
+    if (atLineStart) {
+      if (token === "}") indent = Math.max(0, indent - 1);
+      code += "  ".repeat(indent);
+      atLineStart = false;
+    }
+
+    const isWord = /^[A-Za-z0-9_<>]+$/.test(token);
+    const previousIsWord = /^[A-Za-z0-9_<>]+$/.test(previousToken);
+    const needsSpace = code && !code.endsWith("\n") && (
+      (isWord && previousIsWord) ||
+      (isWord && [",", "="].includes(previousToken)) ||
+      token === "=" ||
+      (token === "(" && ["if", "for", "while", "switch", "using"].includes(previousToken))
+    );
+    if (needsSpace && !code.endsWith(" ")) code += " ";
+    code += token;
+    if (token === "{") indent++;
+    previousToken = token;
+  });
+
+  return code.trimEnd();
+}
+
+function getPreviousTaskReference() {
+  if (currentTaskIdx > 0) {
+    return {
+      stageIdx: currentStageIdx,
+      taskIdx: currentTaskIdx - 1,
+      task: quizData.stages[currentStageIdx].tasks[currentTaskIdx - 1]
+    };
+  }
+
+  for (let stageIdx = currentStageIdx - 1; stageIdx >= 0; stageIdx--) {
+    const tasks = quizData.stages[stageIdx].tasks;
+    if (tasks.length > 0) {
+      return { stageIdx, taskIdx: tasks.length - 1, task: tasks[tasks.length - 1] };
+    }
+  }
+  return null;
+}
+
+function renderPreviousContext() {
+  const panel = document.getElementById("previousContextPanel");
+  const title = document.getElementById("previousContextTitle");
+  const code = document.getElementById("previousContextCode");
+  const selectedMode = document.querySelector('input[name="contextMode"]:checked');
+  const mode = selectedMode ? selectedMode.value : "none";
+  const previous = getPreviousTaskReference();
+
+  if (!previous || mode === "none") {
+    panel.style.display = "none";
+    return;
+  }
+
+  if (mode === "solution") {
+    title.textContent = "Musterlösung der vorherigen Aufgabe";
+    code.textContent = formatTokensAsCode(
+      Array.isArray(previous.task.solution) ? previous.task.solution : []
+    );
+  } else {
+    title.textContent = "Dein Code aus der vorherigen Aufgabe";
+    const savedCode = userSolutions[`${previous.stageIdx}:${previous.taskIdx}`];
+    code.textContent = typeof savedCode === "string" && savedCode.trim()
+      ? savedCode
+      : "(Keine Eingabe gespeichert)";
+  }
+
+  panel.style.display = "block";
+}
+
 function renderCurrentQuestion() {
   const stage = quizData.stages[currentStageIdx];
   const task = stage.tasks[currentTaskIdx];
   hintUsedForCurrent = false;
+  renderPreviousContext();
 
   document.getElementById("qStageBadge").textContent = `Stufe ${currentStageIdx+1} / ${quizData.stages.length}`;
   document.getElementById("qPointsBadge").textContent = `+${stage.pointsPerTask} Punkte`;
@@ -1224,6 +1331,8 @@ function renderCurrentQuestion() {
 
 function advanceToNextTask() {
   const stage = quizData.stages[currentStageIdx];
+  userSolutions[`${currentStageIdx}:${currentTaskIdx}`] =
+    document.getElementById("solutionField").value;
   currentTaskIdx++;
   if (currentTaskIdx >= stage.tasks.length) {
     currentStageIdx++;
@@ -1360,6 +1469,7 @@ function startQuiz() {
   completedTotal = 0;
   correctTokenTotal = 0;
   comparedTokenTotal = 0;
+  userSolutions = {};
 
   const inputMode = document.querySelector('input[name="inputMode"]:checked').value;
   document.getElementById("poolPanel").style.display = inputMode === "blocks" ? "" : "none";
@@ -1490,6 +1600,7 @@ document.getElementById("restartBtn").addEventListener("click", () => {
   completedTotal = 0;
   correctTokenTotal = 0;
   comparedTokenTotal = 0;
+  userSolutions = {};
   // NEU: Restzeit abhängig von Timer
   if (timerEnabled) {
     remainingSeconds = timerMinutes * 60;
