@@ -604,6 +604,43 @@
     line-height:1.6;
     white-space:pre;
   }
+  .context-tabs {
+    display:flex;
+    gap:4px;
+    margin-bottom:10px;
+    flex-wrap:wrap;
+    border-bottom:1px solid var(--border2);
+  }
+  .context-tab {
+    font-family:var(--mono);
+    font-size:.72rem;
+    font-weight:700;
+    padding:6px 14px;
+    border:1px solid transparent;
+    border-bottom:none;
+    border-radius:8px 8px 0 0;
+    background:transparent;
+    color:var(--muted);
+    cursor:pointer;
+    transition:.12s;
+  }
+  .context-tab:hover { color:var(--text); background:var(--surface-alt); }
+  .context-tab.active {
+    background:var(--bg);
+    color:var(--accent);
+    border-color:var(--border2);
+    border-bottom:1px solid var(--bg);
+    margin-bottom:-1px;
+  }
+  .context-tab .badge-dot {
+    display:inline-block;
+    width:6px;
+    height:6px;
+    border-radius:50%;
+    background:var(--accent);
+    margin-left:6px;
+    vertical-align:middle;
+  }
   .tok {
     background:#1e293b;
     color:var(--text);
@@ -721,7 +758,7 @@
   <div id="jsonDrawer" class="panel" style="display:none;">
     <h2 class="panel-title">Eigene Aufgaben laden oder exportieren</h2>
     <p style="margin:0 0 6px; font-size:0.8rem; color:var(--muted);">
-      Format: <code>stages[].tasks[]</code> mit <code>instruction</code> und <code>solution</code> (flache Token-Liste).
+      Format: <code>stages[].tasks[]</code> mit <code>instruction</code> und <code>solution</code> (flache Token-Liste); optional <code>class</code> und <code>kind</code> (<code>class</code>, <code>constructor</code>, <code>method</code>, <code>mixed</code>) für die Code-Kontext-Tabs.
     </p>
     <textarea id="jsonEditor" class="paste-area" spellcheck="false"></textarea>
     <div id="jsonErrorMsg" class="modal-error"></div>
@@ -769,7 +806,7 @@
         <button class="info-btn" type="button" aria-label="Informationen">i</button>
       </div>
       <div class="choices" id="contextChoices">
-        <label class="choice selected">
+        <label class="choice selected" data-context="solution">
           <input type="radio" name="contextMode" value="solution" checked />
           <span class="choice-dot"></span>
           <span>
@@ -777,7 +814,7 @@
             <span class="choice-desc">Bisherige Musterlösungen und deine aktuelle Eingabe als laufenden Code.</span>
           </span>
         </label>
-        <label class="choice">
+        <label class="choice" data-context="own">
           <input type="radio" name="contextMode" value="own" />
           <span class="choice-dot"></span>
           <span>
@@ -785,7 +822,7 @@
             <span class="choice-desc">Deine bisherigen Lösungen; die aktuelle Eingabe wird live ergänzt.</span>
           </span>
         </label>
-        <label class="choice">
+        <label class="choice" data-context="none">
           <input type="radio" name="contextMode" value="none" />
           <span class="choice-dot"></span>
           <span>
@@ -867,6 +904,7 @@
 
     <div class="panel previous-context-panel" id="previousContextPanel" style="display:none;">
       <h2 class="panel-title" id="previousContextTitle"></h2>
+      <div class="context-tabs" id="contextTabs"></div>
       <pre class="context-code" id="previousContextCode"></pre>
     </div>
 
@@ -1037,6 +1075,29 @@ const DEFAULT_QUIZ_DATA = {
   ]
 };
 
+const DEFAULT_TASK_CONTEXT = [
+  [["Kunde", "class"], ["Fahrrad", "class"]],
+  [["Kunde", "constructor"], ["Fahrrad", "constructor"]],
+  [["WerkstattRepository", "method"], ["WerkstattRepository", "method"]],
+  [["WerkstattRepository", "method"]],
+  [["WerkstattRepository", "method"]],
+  [["WerkstattRepository", "method"], ["WerkstattRepository", "method"]],
+  [["WerkstattRepository", "method"]],
+  [["WerkstattRepository", "method"]],
+  [["WerkstattRepository", "mixed"]],
+  [["WerkstattRepository", "method"]]
+];
+DEFAULT_QUIZ_DATA.stages.forEach((stage, stageIdx) => {
+  stage.tasks.forEach((task, taskIdx) => {
+    const metadata = DEFAULT_TASK_CONTEXT[stageIdx] && DEFAULT_TASK_CONTEXT[stageIdx][taskIdx];
+    if (!metadata) {
+      throw new Error(`Missing code-context metadata for task ${stageIdx + 1}.${taskIdx + 1}.`);
+    }
+    task.class = metadata[0];
+    task.kind = metadata[1];
+  });
+});
+
 // =========================================================================
 // 4. NORMALISIERUNG (Option B)
 // =========================================================================
@@ -1076,6 +1137,7 @@ let gameState = "start";
 let currentStageIdx = 0;
 let currentTaskIdx = 0;
 let userSolutions = {};
+let activeTab = null;
 let score = 0;
 let solvedTotal = 0;
 let completedTotal = 0;
@@ -1212,31 +1274,27 @@ function insertAtCursor(text, isBlock) {
 // 9. AUFGABE RENDERN
 // =========================================================================
 function formatTokensAsCode(tokens) {
-  let code = "";
-  let indent = 0;
-  let atLineStart = true;
-  let previousToken = "";
-
+  let code = "", indent = 0, lineStart = true, previousToken = "";
   tokens.forEach(value => {
     const token = String(value);
     if (token === "↵") {
       code = code.replace(/[ \t]+$/, "") + "\n";
-      atLineStart = true;
+      lineStart = true;
       previousToken = "";
       return;
     }
 
-    if (atLineStart) {
+    if (lineStart) {
       if (token === "}") indent = Math.max(0, indent - 1);
-      code += "  ".repeat(indent);
-      atLineStart = false;
+      code += "    ".repeat(indent);
+      lineStart = false;
     }
 
-    const isWord = /^[A-Za-z0-9_<>]+$/.test(token);
-    const previousIsWord = /^[A-Za-z0-9_<>]+$/.test(previousToken);
-    const needsSpace = code && !code.endsWith("\n") && (
-      (isWord && previousIsWord) ||
-      (isWord && [",", "="].includes(previousToken)) ||
+    const isWord = /^[A-Za-z0-9_<>"]+$/.test(token);
+    const previousIsWord = /^[A-Za-z0-9_<>"]+$/.test(previousToken);
+    const needsSpace = code && !code.endsWith("\n") && !lineStart && (
+      (isWord && (previousIsWord || [",", "="].includes(previousToken))) ||
+      previousToken === "=" ||
       token === "=" ||
       (token === "(" && ["if", "for", "while", "switch", "using"].includes(previousToken))
     );
@@ -1249,78 +1307,144 @@ function formatTokensAsCode(tokens) {
   return code.trimEnd();
 }
 
-function addCodeSegment(base, segment) {
-  const addition = String(segment || "").trim();
-  if (!addition) return base;
+function findClassClosingBrace(code, className) {
+  const classPattern = /\bclass\s+([A-Za-z_]\w*)/g;
+  let classMatch;
+  while ((classMatch = classPattern.exec(code)) !== null) {
+    if (className && classMatch[1] !== className) continue;
+    const openBrace = code.indexOf("{", classMatch.index + classMatch[0].length);
+    if (openBrace === -1) continue;
 
-  const constructor = addition.match(/^(?:public|protected|internal|private)\s+([A-Za-z_]\w*)\s*\(/);
-  if (constructor) {
-    const classMatch = new RegExp(`\\bclass\\s+${constructor[1]}\\b`).exec(base);
-    if (classMatch) {
-      const openBrace = base.indexOf("{", classMatch.index + classMatch[0].length);
-      if (openBrace !== -1) {
-        let depth = 0;
-        let closeBrace = -1;
-        for (let i = openBrace; i < base.length; i++) {
-          if (base[i] === "{") depth++;
-          else if (base[i] === "}" && --depth === 0) {
-            closeBrace = i;
-            break;
-          }
-        }
-        if (closeBrace !== -1) {
-          const before = base.slice(0, closeBrace).replace(/[ \t\n]+$/, "");
-          const indentedAddition = addition.split("\n")
-            .map(line => line ? `  ${line}` : line)
-            .join("\n");
-          return `${before}\n${indentedAddition}\n${base.slice(closeBrace)}`;
-        }
+    let depth = 0;
+    for (let i = openBrace; i < code.length; i++) {
+      if (code[i] === "{") depth++;
+      else if (code[i] === "}") {
+        depth--;
+        if (depth === 0) return i;
       }
     }
   }
+  return -1;
+}
 
-  return base ? `${base}\n\n${addition}` : addition;
+function addCodeSegment(base, segment, kind) {
+  const addition = String(segment || "").trim();
+  if (!addition) return base;
+
+  if (!base) return addition;
+  if (kind === "class") return `${base}\n\n${addition}`;
+
+  const constructor = addition.match(/^(?:public|protected|internal|private)\s+([A-Za-z_]\w*)\s*\(/);
+  let targetClass = null;
+  if (kind === "constructor" || kind === "mixed") {
+    targetClass = constructor ? constructor[1] : null;
+  }
+  const closeBrace = (kind === "constructor" || kind === "method" || kind === "mixed")
+    ? findClassClosingBrace(base, targetClass)
+    : -1;
+
+  if (closeBrace !== -1) {
+    const before = base.slice(0, closeBrace).replace(/[ \t\n]+$/, "");
+    const indentedAddition = addition.split("\n")
+      .map(line => line ? `    ${line}` : line)
+      .join("\n");
+    return `${before}\n\n${indentedAddition}\n${base.slice(closeBrace)}`;
+  }
+
+  return `${base}\n\n${addition}`;
 }
 
 function renderPreviousContext() {
   const panel = document.getElementById("previousContextPanel");
   const title = document.getElementById("previousContextTitle");
+  const tabsEl = document.getElementById("contextTabs");
   const code = document.getElementById("previousContextCode");
   const field = document.getElementById("solutionField");
-  const selectedMode = document.querySelector('input[name="contextMode"]:checked');
-  const mode = selectedMode ? selectedMode.value : "none";
+  const selectedChoice = document.querySelector("#contextChoices .choice.selected");
+  const selectedRadio = selectedChoice
+    ? selectedChoice.querySelector('input[type="radio"]')
+    : null;
+  const mode = selectedChoice
+    ? (selectedChoice.getAttribute("data-context") || (selectedRadio ? selectedRadio.value : "none"))
+    : "none";
 
   if (mode === "none") {
     panel.style.display = "none";
     return;
   }
 
-  let accumulatedCode = "";
-  for (let stageIdx = 0; stageIdx <= currentStageIdx; stageIdx++) {
-    const tasks = quizData.stages[stageIdx].tasks;
-    const taskLimit = stageIdx === currentStageIdx ? currentTaskIdx : tasks.length;
-    for (let taskIdx = 0; taskIdx < taskLimit; taskIdx++) {
-      let segment = "";
-      if (mode === "solution") {
-        const solution = tasks[taskIdx].solution;
-        segment = formatTokensAsCode(Array.isArray(solution) ? solution : []);
-      } else {
-        segment = userSolutions[`${stageIdx}:${taskIdx}`] || "";
-      }
-      accumulatedCode = addCodeSegment(accumulatedCode, segment);
-    }
-  }
-
-  accumulatedCode = addCodeSegment(accumulatedCode, field.value);
-  if (!accumulatedCode) {
+  const allClasses = new Set();
+  quizData.stages.forEach(stage => {
+    stage.tasks.forEach(task => {
+      if (task.class) allClasses.add(task.class);
+    });
+  });
+  const classes = Array.from(allClasses);
+  if (classes.length === 0) {
     panel.style.display = "none";
     return;
   }
 
+  const classCode = {};
+  classes.forEach(className => { classCode[className] = ""; });
+
+  const currentStage = quizData.stages[currentStageIdx];
+  const currentTask = currentStage.tasks[currentTaskIdx];
+  for (let stageIdx = 0; stageIdx <= currentStageIdx; stageIdx++) {
+    const stage = quizData.stages[stageIdx];
+    const taskLimit = stageIdx === currentStageIdx ? currentTaskIdx : stage.tasks.length;
+    for (let taskIdx = 0; taskIdx < taskLimit; taskIdx++) {
+      const task = stage.tasks[taskIdx];
+      if (!task.class) continue;
+
+      let segment = "";
+      if (mode === "solution") {
+        segment = formatTokensAsCode(Array.isArray(task.solution) ? task.solution : []);
+      } else {
+        const ownCode = userSolutions[`${stageIdx}:${taskIdx}`] || "";
+        segment = formatTokensAsCode(simpleTokenize(ownCode));
+      }
+      classCode[task.class] = addCodeSegment(classCode[task.class], segment, task.kind);
+    }
+  }
+
+  const liveSegment = formatTokensAsCode(simpleTokenize(field.value));
+  if (liveSegment && currentTask.class) {
+    classCode[currentTask.class] = addCodeSegment(
+      classCode[currentTask.class],
+      liveSegment,
+      currentTask.kind
+    );
+  }
+
+  if (!activeTab || !allClasses.has(activeTab)) {
+    activeTab = currentTask.class && allClasses.has(currentTask.class)
+      ? currentTask.class
+      : classes[0];
+  }
+
+  tabsEl.innerHTML = "";
+  classes.forEach(className => {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.className = `context-tab${className === activeTab ? " active" : ""}`;
+    tab.textContent = className;
+    if (className === currentTask.class) {
+      const dot = document.createElement("span");
+      dot.className = "badge-dot";
+      tab.appendChild(dot);
+    }
+    tab.addEventListener("click", () => {
+      activeTab = className;
+      renderPreviousContext();
+    });
+    tabsEl.appendChild(tab);
+  });
+
   title.textContent = mode === "solution"
     ? "Bisherige Musterlösungen + aktuelle Eingabe"
     : "Bisheriger eigener Code + aktuelle Eingabe";
-  code.textContent = accumulatedCode;
+  code.textContent = classCode[activeTab] || "// (noch kein Code in dieser Klasse)";
   panel.style.display = "block";
 }
 
@@ -1328,6 +1452,7 @@ function renderCurrentQuestion() {
   const stage = quizData.stages[currentStageIdx];
   const task = stage.tasks[currentTaskIdx];
   hintUsedForCurrent = false;
+  activeTab = task.class || null;
 
   document.getElementById("qStageBadge").textContent = `Stufe ${currentStageIdx+1} / ${quizData.stages.length}`;
   document.getElementById("qPointsBadge").textContent = `+${stage.pointsPerTask} Punkte`;
@@ -1595,6 +1720,11 @@ timerMinutesInput.addEventListener("input", () => {
     choice.addEventListener("click", () => {
       group.querySelectorAll(".choice").forEach(item => item.classList.remove("selected"));
       choice.classList.add("selected");
+      const radio = choice.querySelector('input[type="radio"]');
+      if (radio) radio.checked = true;
+      if (id === "contextChoices" && gameState === "playing") {
+        renderPreviousContext();
+      }
     });
   });
 });
