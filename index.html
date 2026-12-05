@@ -641,17 +641,46 @@
     margin-left:6px;
     vertical-align:middle;
   }
-  .assessment-setting { margin:18px 0; padding-top:16px; border-top:1px solid var(--border2); }
-  .assessment-setting .section-title { margin-bottom:10px; }
-  .assessment-choices { margin-top:10px; }
-  .groq-key-wrap {
-    display:none;
-    margin-top:12px;
-    padding:14px;
-    background:var(--surface-alt);
-    border:1px solid var(--border);
-    border-radius:12px;
+  .assessment-setting {
+    margin:4px 0 4px 16px;
+    padding:14px 16px;
+    border-left:1px solid var(--border2);
+    border-radius:0 12px 12px 0;
   }
+  .assessment-choices { margin-top:8px; }
+  .assessment-choices .choice { padding:10px 12px; }
+  .groq-key-dialog {
+    width:min(520px,calc(100% - 32px));
+    max-width:none;
+    padding:0;
+    color:var(--text);
+    background:var(--surface);
+    border:1px solid var(--border2);
+    border-radius:18px;
+    box-shadow:0 24px 80px rgba(0,0,0,.55);
+  }
+  .groq-key-dialog::backdrop {
+    background:rgba(2,6,23,.78);
+    backdrop-filter:blur(5px);
+  }
+  .groq-key-dialog form { padding:24px; }
+  .dialog-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+  .dialog-eyebrow {
+    color:var(--accent);
+    font:700 .68rem var(--mono);
+    letter-spacing:.08em;
+    text-transform:uppercase;
+  }
+  .dialog-heading h2 { margin:5px 0 0; font-size:1.2rem; }
+  .dialog-close {
+    width:32px;
+    height:32px;
+    justify-content:center;
+    padding:0;
+    border-radius:9px;
+    font-size:1.2rem;
+  }
+  .dialog-description { margin:14px 0 18px; color:var(--muted); font-size:.88rem; }
   .api-key-field {
     width:100%;
     margin-top:8px;
@@ -666,6 +695,11 @@
   .assessment-notice { margin:8px 0 0; color:var(--muted); font-size:.75rem; line-height:1.5; }
   .assessment-notice a { color:var(--accent); }
   .assessment-error { margin-top:8px; color:#fca5a5; font-size:.8rem; }
+  .dialog-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:20px; }
+  @media (max-width:520px) {
+    .assessment-setting { margin-left:8px; padding:12px 10px; }
+    .groq-key-dialog form { padding:20px; }
+  }
   .tok {
     background:#1e293b;
     color:var(--text);
@@ -877,7 +911,10 @@
         </label>
       </div>
       <div class="assessment-setting">
-        <h4 class="section-title">Bewertungsmodus</h4>
+        <div class="toggle-text">
+          <div class="toggle-title">Bewertungsmodus</div>
+          <div class="toggle-desc">Wähle die automatische oder intelligente Bewertung.</div>
+        </div>
         <div class="choices assessment-choices" id="assessmentModeChoices">
           <label class="choice selected" data-assessment="automatic">
             <input type="radio" name="assessmentMode" value="automatic" checked />
@@ -895,17 +932,6 @@
               <span class="choice-desc">Bewertet die fachliche Bedeutung deiner Lösung.</span>
             </span>
           </label>
-        </div>
-        <div class="groq-key-wrap" id="groqKeyWrap">
-          <label class="toggle-title" for="groqApiKey">Groq API-Key</label>
-          <input class="api-key-field" id="groqApiKey" type="password" autocomplete="off"
-            spellcheck="false" placeholder="gsk_..." />
-          <p class="assessment-notice">
-            Für die Bewertung werden Aufgabenbeschreibung, Musterlösung und deine Eingabe per HTTPS an Groq gesendet.
-            Der Key wird nicht gespeichert und nach dem Quiz aus dem Arbeitsspeicher entfernt.
-            <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Groq-Key erstellen</a>
-          </p>
-          <div class="assessment-error" id="assessmentError" role="alert"></div>
         </div>
       </div>
       <div class="toggle-row">
@@ -942,6 +968,32 @@
       <div class="meta">14 Aufgaben · 10 Stufen · ca. 10 Minuten</div>
     </div>
   </div>
+
+  <dialog class="groq-key-dialog" id="groqKeyDialog" aria-labelledby="groqKeyDialogTitle">
+    <form id="groqApiKeyForm">
+      <div class="dialog-heading">
+        <div>
+          <div class="dialog-eyebrow">Bewertungsmodus</div>
+          <h2 id="groqKeyDialogTitle">Intelligente Bewertung einrichten</h2>
+        </div>
+        <button class="dialog-close" type="button" id="groqKeyCancelBtn" aria-label="Schließen">×</button>
+      </div>
+      <p class="dialog-description">Gib deinen Groq API-Key ein, um diesen Bewertungsmodus zu verwenden.</p>
+      <label class="toggle-title" for="groqApiKey">Groq API-Key</label>
+      <input class="api-key-field" id="groqApiKey" type="password" autocomplete="off"
+        spellcheck="false" placeholder="gsk_..." required />
+      <p class="assessment-notice">
+        Aufgabenbeschreibung, Musterlösung und deine Eingabe werden zur Bewertung per HTTPS an Groq gesendet.
+        Der Key wird nicht gespeichert und nach dem Quiz aus dem Arbeitsspeicher entfernt.
+        <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Groq-Key erstellen</a>
+      </p>
+      <div class="assessment-error" id="assessmentError" role="alert"></div>
+      <div class="dialog-actions">
+        <button type="button" id="groqKeyCancelTextBtn">Abbrechen</button>
+        <button class="primary" type="submit">Key verwenden</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- QUIZ -->
   <div id="quizScreen" style="display:none;">
@@ -1992,7 +2044,8 @@ timerMinutesInput.addEventListener("input", () => {
   timerMinutes = v;
 });
 
-const groqKeyWrap = document.getElementById("groqKeyWrap");
+const groqKeyDialog = document.getElementById("groqKeyDialog");
+const groqApiKeyForm = document.getElementById("groqApiKeyForm");
 const groqApiKeyInput = document.getElementById("groqApiKey");
 const assessmentError = document.getElementById("assessmentError");
 
@@ -2000,17 +2053,56 @@ function syncAssessmentModeUI() {
   const selected = document.querySelector('#assessmentModeChoices input[name="assessmentMode"]:checked');
   assessmentMode = selected ? selected.value : "automatic";
   const useGroq = assessmentMode === "groq";
-  groqKeyWrap.style.display = useGroq ? "block" : "none";
   groqApiKeyInput.required = useGroq;
   assessmentError.textContent = "";
-  if (!useGroq) {
+  if (useGroq && !groqKeyDialog.open) {
+    groqKeyDialog.showModal();
+    groqApiKeyInput.focus();
+  } else if (!useGroq) {
     groqApiKeyInput.value = "";
     groqApiKey = "";
   }
 }
 syncAssessmentModeUI();
+function setAutomaticAssessmentMode() {
+  const automaticChoice = document.querySelector('#assessmentModeChoices [data-assessment="automatic"]');
+  automaticChoice.querySelector('input[name="assessmentMode"]').checked = true;
+  document.querySelectorAll("#assessmentModeChoices .choice").forEach(choice => {
+    choice.classList.toggle("selected", choice === automaticChoice);
+  });
+  assessmentMode = "automatic";
+  groqApiKeyInput.required = false;
+  groqApiKeyInput.value = "";
+  groqApiKey = "";
+  assessmentError.textContent = "";
+}
 groqApiKeyInput.addEventListener("input", () => {
   assessmentError.textContent = "";
+});
+groqApiKeyForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!groqApiKeyInput.value.trim()) {
+    assessmentError.textContent = "Bitte gib deinen Groq API-Key ein.";
+    groqApiKeyInput.focus();
+    return;
+  }
+  groqApiKeyInput.value = groqApiKeyInput.value.trim();
+  groqKeyDialog.close("save");
+});
+function cancelGroqKeySetup() {
+  if (groqKeyDialog.open) groqKeyDialog.close("cancel");
+  setAutomaticAssessmentMode();
+}
+document.getElementById("groqKeyCancelBtn").addEventListener("click", cancelGroqKeySetup);
+document.getElementById("groqKeyCancelTextBtn").addEventListener("click", cancelGroqKeySetup);
+groqKeyDialog.addEventListener("close", () => {
+  if (groqKeyDialog.returnValue !== "save") {
+    setAutomaticAssessmentMode();
+  }
+});
+groqKeyDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  cancelGroqKeySetup();
 });
 
 ["modeChoices","contextChoices","assessmentModeChoices"].forEach(id => {
